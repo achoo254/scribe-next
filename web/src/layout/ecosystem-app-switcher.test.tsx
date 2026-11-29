@@ -33,6 +33,7 @@ describe("EcosystemAppSwitcher", () => {
 		expect(links.map((link) => link.getAttribute("href"))).toEqual([
 			SUGGESTED_HREF,
 			`https://chat.hoandat.com/?${UTM}`,
+			`https://hanhtrinh.hoandat.com/?${UTM}`,
 			`https://tieude.hoandat.com/?${UTM}`,
 			`https://localman.hoandat.com/?${UTM}`,
 			`https://tunnel.hoandat.com/?${UTM}`,
