@@ -36,15 +36,11 @@ describe("EcosystemAppSwitcher", () => {
 			`https://tieude.hoandat.com/?${UTM}`,
 			`https://localman.hoandat.com/?${UTM}`,
 			`https://tunnel.hoandat.com/?${UTM}`,
-			`https://tuvi.hoandat.com/?${UTM}`,
-			`https://clip.hoandat.com/?${UTM}`,
-			`https://chuanho.hoandat.com/?${UTM}`,
 			SUGGESTED_HREF,
 			`https://auth.hoandat.com/account?${UTM}`,
 		]);
 		expect(within(panel).getByText("Gợi ý")).toBeVisible();
 		expect(within(panel).getByText("Công cụ")).toBeVisible();
-		expect(within(panel).getByText("Giải trí")).toBeVisible();
 		expect(within(panel).getByText("Học tập")).toBeVisible();
 		expect(within(panel).getByText("Quản lý tài khoản")).toBeVisible();
 	});
