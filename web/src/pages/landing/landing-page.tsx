@@ -1,4 +1,6 @@
 import { FeatureList, Hero } from "@achoo254/app-shell";
+import { SupportCard } from "@achoo254/support-card";
+import "@achoo254/support-card/support-card.css";
 import {
 	IconFileText,
 	IconMicrophone,
@@ -44,12 +46,12 @@ const FEATURES = [
 /**
  * Public landing at `/` for visitors, on the web and in the iPhone and
  * Android apps: Scribe's hero beside the shared sign-in card (the page's
- * one call to action), its features and the three steps, in the shared
- * signed-out frame (@achoo254/app-shell). Signed-in users never see it
+ * one call to action), its features, the three steps and the ecosystem's
+ * quiet coffee card, in the shared signed-out frame (@achoo254/app-shell). Signed-in users never see it
  * (`/` takes them to the app).
  */
 export function LandingPage() {
-	const { t } = useI18n();
+	const { t, locale } = useI18n();
 	const idpName = useIdpName();
 	const steps = [
 		{
@@ -116,6 +118,12 @@ export function LandingPage() {
 					...step,
 					icon: String(index + 1).padStart(2, "0"),
 				}))}
+			/>
+			{/* As far from the footer as the steps are from it. */}
+			<SupportCard
+				app="scribe"
+				locale={locale}
+				className="mb-[var(--space-7)]"
 			/>
 		</ScribePublicPage>
 	);

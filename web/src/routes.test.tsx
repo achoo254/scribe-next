@@ -117,6 +117,8 @@ describe("app routes", () => {
 		await act(() => router.navigate("/nowhere"));
 		await waitFor(() => expect(router.state.location.pathname).toBe("/record"));
 		expect(screen.getByText("record page")).toBeInTheDocument();
+		// The coffee card stays on the landing page, never inside the app.
+		expect(document.querySelector(".sn-support-card")).toBeNull();
 	});
 
 	it("opens /transcripts/:key with the decoded key (keys contain ':')", async () => {
@@ -195,6 +197,11 @@ describe("app routes", () => {
 		expect(
 			screen.getByRole("link", { name: "Một app của hoandat.com" }),
 		).toHaveAttribute("href", "https://hoandat.com");
+		// The ecosystem's coffee card, before the footer, in the page's language.
+		expect(screen.getByRole("link", { name: "Mời ly cà phê" })).toHaveAttribute(
+			"href",
+			"https://hoandat.com/ung-ho?utm_source=scribe&utm_medium=support_card&lang=vi",
+		);
 		const footer = document.querySelector<HTMLElement>(
 			'[data-id="public-footer"]',
 		);
@@ -233,6 +240,10 @@ describe("app routes", () => {
 		expect(
 			screen.getByRole("link", { name: "Sign in with hoandat.com" }),
 		).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Buy a coffee" })).toHaveAttribute(
+			"href",
+			"https://hoandat.com/ung-ho?utm_source=scribe&utm_medium=support_card&lang=en",
+		);
 		expect(document.documentElement.lang).toBe("en");
 	});
 
@@ -258,6 +269,7 @@ describe("app routes", () => {
 		expect(await screen.findByText("login")).toBeInTheDocument();
 		expect(router.state.location.pathname).toBe("/login");
 		expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+		expect(document.querySelector(".sn-support-card")).toBeNull();
 	});
 
 	it("sends a signed-in user from /login to the app", async () => {
