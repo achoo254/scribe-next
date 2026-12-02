@@ -215,9 +215,9 @@ class RecorderEngine private constructor(private val app: Context) {
         return result
     }
 
-    /** Back on screen: resume uploads (they may have waited on a backoff). */
+    /** Back on screen: resume uploads (they may have waited on a backoff or a full quota). */
     fun onForeground() {
-        userKey?.let { queue.kick(it) }
+        userKey?.let { queue.resumeOnForeground(it) }
     }
 
     /** The service could not go to the foreground: the recording cannot continue in the background. */

@@ -47,6 +47,9 @@ actor UploadQueue {
     private let log = Logger(subsystem: "com.hoandat.scribe", category: "upload")
     private var userKey: String?
     private var paused = false
+    /// The pause came from a full quota: coming back to the app tries again,
+    /// since the user may have freed space or been given more meanwhile.
+    private var pausedForQuota = false
     private var drainTask: Task<Void, Never>?
     /// A kick arrived while draining: run once more when the loop ends.
     private var rerun = false
@@ -76,6 +79,7 @@ actor UploadQueue {
         }
         failures = 0
         paused = false
+        pausedForQuota = false
         reportedSignIn = false
         startMonitorOnce()
         kick(ifUser: userKey)
@@ -86,7 +90,21 @@ actor UploadQueue {
     func stop() {
         userKey = nil
         paused = true
+        pausedForQuota = false
         stopDrain()
+    }
+
+    /// Back on screen: wake the queue, and lift a quota pause so the next
+    /// segment asks the server again (another 413 pauses it once more).
+    /// Sign-in and account-deleted pauses stay until `start`.
+    func resumeOnForeground(ifUser user: String) {
+        guard user == userKey else { return }
+        if pausedForQuota {
+            pausedForQuota = false
+            paused = false
+            failures = 0
+        }
+        kick(ifUser: user)
     }
 
     /// Wakes the queue for `user` only — a segment closing just before a
@@ -194,6 +212,7 @@ actor UploadQueue {
             return .stopLoop
         case .quotaFull(let message):
             paused = true
+            pausedForQuota = true
             onEvent?(.quotaFull(message))
             return .stopLoop
         case .accountDeleted:

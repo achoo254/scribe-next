@@ -42,6 +42,7 @@ class UploadQueueTest {
     private var refreshFails: Exception? = null
     private val refreshes = AtomicInteger()
     private var existingFiles = JSONArray()
+    @Volatile private var quotaFull = false
 
     @Before
     fun setUp() {
@@ -51,6 +52,9 @@ class UploadQueueTest {
                 val path = request.path ?: ""
                 paths.add(path.substringBefore('?'))
                 if (unauthorizedUntilRefresh && refreshes.get() == 0) return MockResponse().setResponseCode(401)
+                if (quotaFull && path.startsWith("/api/recordings/chunk")) {
+                    return MockResponse().setResponseCode(413).setBody(JSONObject().put("error", "full").toString())
+                }
                 return when {
                     path.startsWith("/api/recordings/init") -> ok(JSONObject().put("sessionId", "srv-1"))
                     path.startsWith("/api/recordings/chunk") -> {
@@ -137,6 +141,39 @@ class UploadQueueTest {
         queue().start(user)
 
         awaitEvent<UploadEvent.NeedsSignIn>()
+        assertEquals(1, store.pending(user).size)
+    }
+
+    @Test
+    fun `a full quota pauses until the app comes back to the foreground`() {
+        addSegment("s1", 0, bytes = 10)
+        quotaFull = true
+        val queue = queue()
+        queue.start(user)
+        awaitEvent<UploadEvent.QuotaFull>()
+
+        queue.kick(user)
+        Thread.sleep(300)
+        assertEquals(1, store.pending(user).size)
+
+        quotaFull = false
+        queue.resumeOnForeground(user)
+        assertEquals(UploadEvent.Uploaded("s1#0"), awaitEvent<UploadEvent.Uploaded>())
+    }
+
+    @Test
+    fun `coming back to the foreground does not lift a sign-in pause`() {
+        addSegment("s1", 0, bytes = 10)
+        unauthorizedUntilRefresh = true
+        refreshFails = IllegalStateException("revoked")
+        val queue = queue()
+        queue.start(user)
+        awaitEvent<UploadEvent.NeedsSignIn>()
+        val requests = paths.size
+
+        queue.resumeOnForeground(user)
+        Thread.sleep(300)
+        assertEquals(requests, paths.size)
         assertEquals(1, store.pending(user).size)
     }
 

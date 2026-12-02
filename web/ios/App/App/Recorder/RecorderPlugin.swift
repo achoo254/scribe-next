@@ -67,12 +67,13 @@ public class RecorderPlugin: CAPPlugin, CAPBridgedPlugin {
                 DispatchQueue.main.async { target.plugin?.handle(event) }
             }
         }
-        // Back on screen: resume uploads (the queue sleeps while suspended).
+        // Back on screen: resume uploads (the queue sleeps while suspended),
+        // including after a full quota the user may have fixed meanwhile.
         foregroundObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
         ) { _ in
             guard let plugin = target.plugin, let user = plugin.userKey else { return }
-            Task { await plugin.queue.kick(ifUser: user) }
+            Task { await plugin.queue.resumeOnForeground(ifUser: user) }
         }
     }
 

@@ -64,6 +64,8 @@ class UploadQueue(
     private val lock = Any()
     private var userKey: String? = null
     private var paused = false
+    /** The pause came from a full quota: coming back to the app tries again (space may have been freed). */
+    private var pausedForQuota = false
     private var drainJob: Job? = null
     /** A kick arrived while draining: run once more when the loop ends. */
     private var rerun = false
@@ -80,6 +82,7 @@ class UploadQueue(
         }
         failures = 0
         paused = false
+        pausedForQuota = false
         reportedSignIn = false
         kickLocked(userKey)
     }
@@ -88,7 +91,22 @@ class UploadQueue(
     fun stop() = synchronized(lock) {
         userKey = null
         paused = true
+        pausedForQuota = false
         stopDrainLocked()
+    }
+
+    /**
+     * Back on screen: wake the queue, and lift a quota pause so the next segment asks the server
+     * again (another 413 pauses it once more). Sign-in and account-deleted pauses stay until [start].
+     */
+    fun resumeOnForeground(user: String) = synchronized(lock) {
+        if (user != userKey) return@synchronized
+        if (pausedForQuota) {
+            pausedForQuota = false
+            paused = false
+            failures = 0
+        }
+        kickLocked(user)
     }
 
     /** Wakes the queue for [user] only: a segment closing right before a sign-out must not restart uploads. */
@@ -191,7 +209,10 @@ class UploadQueue(
                 false
             }
             is Outcome.QuotaFull -> {
-                synchronized(lock) { paused = true }
+                synchronized(lock) {
+                    paused = true
+                    pausedForQuota = true
+                }
                 onEvent(UploadEvent.QuotaFull(outcome.message ?: AppText.get(R.string.upload_storage_full)))
                 false
             }
