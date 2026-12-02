@@ -118,6 +118,26 @@ describe("NativeRecorder", () => {
 		expect(recorder.getLevel()).toBe(0);
 	});
 
+	it("says the queue waits for storage after a full quota, until a segment gets through", async () => {
+		const { plugin, emit } = fakePlugin({ uploadsWaiting: 3 });
+		const recorder = new NativeRecorder(plugin);
+		await recorder.attach();
+		expect(recorder.getState().uploadsBlockedByQuota).toBe(false);
+
+		emit("quotaFull", { message: "Hết dung lượng." });
+		expect(recorder.getState().uploadsBlockedByQuota).toBe(true);
+		// Back from the background: Swift's status keeps the block while segments wait.
+		await recorder.refresh();
+		expect(recorder.getState().uploadsBlockedByQuota).toBe(true);
+
+		emit("uploaded", { name: "s1#0" });
+		expect(recorder.getState().uploadsBlockedByQuota).toBe(false);
+
+		emit("quotaFull", { message: "Hết dung lượng." });
+		emit("uploads", { waiting: 0, failed: 0 });
+		expect(recorder.getState().uploadsBlockedByQuota).toBe(false);
+	});
+
 	it("asks Swift for the session position when bookmarking, not the page's clock", async () => {
 		const { plugin, emit } = fakePlugin();
 		const recorder = new NativeRecorder(plugin);

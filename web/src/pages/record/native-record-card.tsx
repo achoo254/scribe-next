@@ -159,7 +159,12 @@ export function NativeRecordCard() {
 						className="m-0 text-muted text-sm"
 						aria-live="polite"
 					>
-						{t("record.native.uploadsWaiting", { count: rec.uploadsWaiting })}
+						{t(
+							rec.uploadsBlockedByQuota
+								? "record.native.uploadsWaitingQuota"
+								: "record.native.uploadsWaiting",
+							{ count: rec.uploadsWaiting },
+						)}
 					</p>
 				) : null}
 				{live.sessionId !== null &&

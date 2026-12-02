@@ -125,6 +125,12 @@ export interface NativeRecorderState {
 	uploadsWaiting: number;
 	/** Segments the server refused for good; their files stay on the phone. */
 	uploadsFailed: number;
+	/**
+	 * The server answered "storage full": the phone stops uploading until the
+	 * app comes back to the screen. Cleared once a segment gets through or
+	 * nothing waits any more.
+	 */
+	uploadsBlockedByQuota: boolean;
 	/** Interruption notices ("Tạm dừng: cuộc gọi…"), not errors. */
 	notice: string;
 	error: string;
@@ -140,6 +146,7 @@ const IDLE: NativeRecorderState = {
 	sessionId: null,
 	uploadsWaiting: 0,
 	uploadsFailed: 0,
+	uploadsBlockedByQuota: false,
 	notice: "",
 	error: "",
 };
@@ -258,19 +265,31 @@ export class NativeRecorder {
 			}),
 		);
 		await on("uploads", (data) =>
-			this.set({
-				...this.state,
-				uploadsWaiting: numberOf(data.waiting),
-				uploadsFailed: numberOf(data.failed),
-			}),
+			this.setWaiting(numberOf(data.waiting), numberOf(data.failed)),
 		);
-		await on("uploaded", () => this.events.onUploaded?.());
+		await on("uploaded", () => {
+			if (this.state.uploadsBlockedByQuota) {
+				this.set({ ...this.state, uploadsBlockedByQuota: false });
+			}
+			this.events.onUploaded?.();
+		});
 		await on("needsSignIn", () => this.events.onNeedsSignIn?.());
-		await on("quotaFull", (data) =>
-			this.events.onQuotaFull?.(textOf(data.message)),
-		);
+		await on("quotaFull", (data) => {
+			this.set({ ...this.state, uploadsBlockedByQuota: true });
+			this.events.onQuotaFull?.(textOf(data.message));
+		});
 		if (generation === this.generation) await this.refresh();
 	};
+
+	/** Queue counts; a quota block ends once nothing waits any more. */
+	private setWaiting(waiting: number, failed: number): void {
+		this.set({
+			...this.state,
+			uploadsWaiting: waiting,
+			uploadsFailed: failed,
+			uploadsBlockedByQuota: this.state.uploadsBlockedByQuota && waiting > 0,
+		});
+	}
 
 	/** Re-reads Swift's status (after the WebView was suspended). */
 	refresh = async (): Promise<void> => {
@@ -281,10 +300,12 @@ export class NativeRecorder {
 			...pauseOf(status),
 			elapsedS: numberOf(status.elapsedS),
 			sessionId: sessionOf(status.sessionId),
-			uploadsWaiting: numberOf(status.uploadsWaiting),
-			uploadsFailed: numberOf(status.uploadsFailed),
 			notice: textOf(status.notice),
 		});
+		this.setWaiting(
+			numberOf(status.uploadsWaiting),
+			numberOf(status.uploadsFailed),
+		);
 	};
 
 	start = async (

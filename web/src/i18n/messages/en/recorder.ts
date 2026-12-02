@@ -50,7 +50,7 @@ export const recorder: Translation<SourceMessages["recorder"]> = {
 		signInBody: "Sign in again to upload the parts waiting on this device.",
 		quotaTitle: "Out of storage",
 		quotaBody:
-			"{message} The parts stay on this device and upload when there is room.",
+			"{message} The parts stay on this device. Delete some recordings, then leave and reopen the app to continue uploading.",
 		lostTitle: "Lost the end of a recording",
 		lostBody:
 			"The app closed while recording: up to {seconds} seconds of the open part were lost.",

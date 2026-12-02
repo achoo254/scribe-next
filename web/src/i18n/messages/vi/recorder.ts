@@ -47,7 +47,8 @@ export const recorder = {
 		signInTitle: "Phiên đăng nhập đã hết",
 		signInBody: "Đăng nhập lại để tải nốt các đoạn đang chờ trên máy.",
 		quotaTitle: "Hết dung lượng",
-		quotaBody: "{message} Các đoạn vẫn giữ trên máy và tự tải lên khi có chỗ.",
+		quotaBody:
+			"{message} Các đoạn vẫn giữ trên máy. Xoá bớt bản ghi rồi thoát ra và mở lại ứng dụng để tải tiếp.",
 		lostTitle: "Mất phần cuối của một bản ghi",
 		lostBody:
 			"Ứng dụng bị đóng khi đang ghi: mất tối đa {seconds} giây của đoạn đang mở.",

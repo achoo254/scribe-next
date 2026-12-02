@@ -44,7 +44,8 @@ export const recorder: Translation<SourceMessages["recorder"]> = {
 		signInTitle: "登录已过期",
 		signInBody: "请重新登录，以上传此设备上等待中的片段。",
 		quotaTitle: "存储空间不足",
-		quotaBody: "{message} 片段会保留在此设备上，有空间后再上传。",
+		quotaBody:
+			"{message} 片段会保留在此设备上。请删除部分录音，然后退出并重新打开应用以继续上传。",
 		lostTitle: "录音结尾丢失",
 		lostBody: "录制时应用被关闭：正在录制的片段最多丢失了 {seconds} 秒。",
 		syncTitle: "无法同步此设备上录制的片段",

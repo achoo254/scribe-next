@@ -61,6 +61,10 @@ export const record: Translation<SourceMessages["record"]> = {
 		uploadsWaiting: {
 			other: "等待上传：{count} 个片段（保存在此设备上，联网后上传）。",
 		},
+		uploadsWaitingQuota: {
+			other:
+				"等待上传：{count} 个片段——存储空间已满，上传已暂停。片段仍保存在此设备上；请删除部分录音，然后退出并重新打开应用以继续上传。",
+		},
 		uploadsFailed: {
 			other: "{count} 个片段被服务器拒绝，已保留在此设备上。",
 		},

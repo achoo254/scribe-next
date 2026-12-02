@@ -75,6 +75,11 @@ export const record: Translation<SourceMessages["record"]> = {
 			other:
 				"Waiting to upload: {count} parts (kept on this device, upload when online).",
 		},
+		uploadsWaitingQuota: {
+			one: "Waiting to upload: {count} part — your storage is full, so uploading has stopped. It stays on this device; delete some recordings, then leave and reopen the app to continue.",
+			other:
+				"Waiting to upload: {count} parts — your storage is full, so uploading has stopped. They stay on this device; delete some recordings, then leave and reopen the app to continue.",
+		},
 		uploadsFailed: {
 			one: "{count} part was refused by the server and is kept on this device.",
 			other:

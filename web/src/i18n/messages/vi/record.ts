@@ -61,6 +61,10 @@ export const record = {
 			other:
 				"Đang chờ tải lên: {count} đoạn (giữ trên máy, tự tải khi có mạng).",
 		},
+		uploadsWaitingQuota: {
+			other:
+				"Đang chờ tải lên: {count} đoạn — tài khoản đã hết dung lượng nên đang dừng tải. Đoạn vẫn giữ trên máy; xoá bớt bản ghi rồi thoát ra và mở lại ứng dụng để tải tiếp.",
+		},
 		uploadsFailed: {
 			other: "{count} đoạn bị máy chủ từ chối — vẫn giữ trên máy.",
 		},
