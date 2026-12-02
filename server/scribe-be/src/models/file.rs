@@ -442,7 +442,7 @@ pub async fn session_heads(db: &Database, user_id: &str, keys: &[String]) -> Res
 }
 
 /// File có `userId` khớp `users` (điều kiện Mongo, vd `{"$nin": [...]}`) mà `expiresAt` muộn hơn
-/// `createdAt + days` (lọc của lệnh admin rút hạn tệp gói free).
+/// `createdAt + days` (lọc của lệnh admin rút hạn tệp).
 fn longer_than_filter(users: Document, days: i64) -> Document {
     doc! {
         "userId": users,
@@ -600,7 +600,7 @@ mod tests {
         let mut old = FileDoc::new_recording(owner, "cũ", "/nonexistent", 1, 1.0, false, ObjectId::new());
         old.created_at = DateTime::from_millis(old.created_at.timestamp_millis() - 10 * DAY_MS);
         old.expires_at = DateTime::from_millis(old.created_at.timestamp_millis() + 14 * DAY_MS);
-        // Tệp vừa tạo dưới hạn 14 ngày của gói plus cũ: rút về 7 ngày nhưng chưa hết hạn.
+        // Tệp vừa tạo dưới hạn 14 ngày cũ: rút về 7 ngày nhưng chưa hết hạn.
         let mut fresh = FileDoc::new_recording(owner, "mới", "/nonexistent", 1, 1.0, false, ObjectId::new());
         fresh.expires_at = DateTime::from_millis(fresh.created_at.timestamp_millis() + 14 * DAY_MS);
         let free = FileDoc::new_upload(Owner { user_id: &user }, "free", "/n", 1, 1.0, false, ObjectId::new());

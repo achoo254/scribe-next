@@ -1,10 +1,10 @@
 import { ApiError, apiJson } from "../lib/api";
 
 /**
- * Storage every account gets (Scribe has no plans: 200 MB, files up to
- * 200 MB, kept 7 days). The backend still sends `plan` with a constant
- * `name: "free"` and `until: null` for app bundles that read them; the web
- * reads only these limits.
+ * Storage limits of the signed-in account (default 200 MB, files up to
+ * 200 MB, kept 7 days; an admin can raise one account, e.g. to 2 GB). The
+ * backend also sends `plan` with fixed `name` and `until: null` for app
+ * bundles that read them; the web reads only these limits.
  */
 export interface StorageLimits {
 	quotaBytes: number;

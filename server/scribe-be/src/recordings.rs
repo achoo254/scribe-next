@@ -48,7 +48,7 @@ pub async fn init(
     Extension(user): Extension<UserId>,
     Json(req): Json<InitReq>,
 ) -> Result<Json<InitResp>, AppError> {
-    let storage = storage::LIMITS;
+    let storage = storage::for_user(&state.db, &user.0).await?;
     let usage = file::user_usage_bytes(&state.db, &user.0).await?;
     let inflight = user_inflight_bytes(&state, &user.0).await;
     if usage + inflight >= storage.quota_bytes {
@@ -118,7 +118,7 @@ pub async fn chunk(
     f.flush().await.ok();
 
     let written = tokio::fs::metadata(&part).await.map(|m| m.len()).unwrap_or(0);
-    let storage = storage::LIMITS;
+    let storage = storage::for_user(&state.db, &user.0).await?;
     let over = if written > storage.max_file_bytes {
         Some(storage.file_too_large_message())
     } else {
@@ -439,7 +439,7 @@ mod tests {
 
     #[test]
     fn finalize_keeps_what_was_received_beyond_the_file_limit() {
-        // Phần đã nhận trên cỡ tệp tối đa (vd ghi từ trước khi bỏ gói plus) vẫn finalize được.
+        // Phần đã nhận trên cỡ tệp tối đa (vd ghi khi tài khoản còn mức lớn hơn) vẫn finalize được.
         let received = 600 * 1024 * 1024;
         assert!(received > crate::models::storage::LIMITS.max_file_bytes);
         assert!(finalizable_size(received));

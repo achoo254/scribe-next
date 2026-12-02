@@ -6,17 +6,17 @@
 //! scribe-be admin notify-test
 //! scribe-be admin shorten-retention [--apply]
 //! scribe-be admin busy
+//! scribe-be admin set-storage <email> <cỡ, vd 2GB hoặc 500MB | reset>
 //! ```
 //!
 //! Chạy bằng user của service (`sudo -u <user> <binary> admin …`). Không khởi worker, sweeper hay
-//! session key: chỉ nối Mongo, làm việc, in JSON, ghi `audit_events`. Chủ dự án chốt 02/11/2026: bỏ `usage` và
-//! `elevenlabs-quota` (sổ của key AI server) cùng key AI của server, bỏ `set-plan` cùng gói free/plus.
+//! session key: chỉ nối Mongo, làm việc, in JSON, ghi `audit_events`.
 
 use crate::config::Config;
 use crate::error::AppError;
 use crate::models::{file, session as sessions, storage, transcript, user};
 use crate::tenant::PRIMARY_ID;
-use mongodb::bson::{doc, DateTime, Document};
+use mongodb::bson::{doc, Bson, DateTime, Document};
 use mongodb::Database;
 use serde_json::{json, Value};
 
@@ -47,13 +47,15 @@ pub async fn run(config: &Config, db: &Database, args: &[String]) -> Result<Outc
             Ok(json!({ "sent": true }).into())
         }
         "busy" => busy(db, &config.data_dir, doc! {}).await,
+        "set-storage" => set_storage(db, rest).await.map(Outcome::from),
         _ => Err(usage_text()),
     }
 }
 
 fn usage_text() -> String {
     "dùng: scribe-be admin block <email> [--reason <lý do>] | scribe-be admin unblock <email> | \
-     scribe-be admin notify-test | scribe-be admin shorten-retention [--apply] | scribe-be admin busy"
+     scribe-be admin notify-test | scribe-be admin shorten-retention [--apply] | scribe-be admin busy | \
+     scribe-be admin set-storage <email> <cỡ, vd 2GB | reset>"
         .into()
 }
 
@@ -104,7 +106,44 @@ async fn block(db: &Database, args: &[String], on: bool) -> Result<Value, String
     Ok(json!({ "userId": user_id, "blocked": true, "sessionsRemoved": removed.len(), "chatUnlinked": unlinked }))
 }
 
-/// Tệp của mọi user còn hạn dài hơn hạn chung (7 ngày; vd tệp tạo thời còn gói plus, 14 ngày): rút `expiresAt` về
+/// Nâng giới hạn lưu trữ (tổng và mỗi tệp) cho một tài khoản, hoặc `reset` về mức chung. Áp ngay ở request kế tiếp.
+async fn set_storage(db: &Database, args: &[String]) -> Result<Value, String> {
+    let (email, size) = match args {
+        [email, size, ..] => (email, size),
+        _ => return Err(usage_text()),
+    };
+    let bytes = if size == "reset" { None } else { Some(parse_size(size)?) };
+    let user_id = one_user(db, email).await?;
+    user::set_storage_limit(db, &user_id, bytes).await.map_err(err)?;
+    let limits = storage::LIMITS.raised_to(bytes);
+    let details = match bytes {
+        Some(b) => doc! { "storageLimitBytes": b as i64 },
+        None => doc! { "storageLimitBytes": Bson::Null },
+    };
+    audit(db, Some(&user_id), "admin.set-storage", details).await;
+    Ok(json!({
+        "userId": user_id,
+        "quotaBytes": limits.quota_bytes,
+        "maxFileBytes": limits.max_file_bytes,
+        "label": storage::size_label(limits.quota_bytes),
+    }))
+}
+
+/// "2GB", "500MB" (đơn vị 1024, như `storage::size_label`).
+fn parse_size(text: &str) -> Result<u64, String> {
+    let upper = text.trim().to_ascii_uppercase();
+    let (number, unit) = if let Some(n) = upper.strip_suffix("GB") {
+        (n, 1u64 << 30)
+    } else if let Some(n) = upper.strip_suffix("MB") {
+        (n, 1u64 << 20)
+    } else {
+        return Err(format!("cỡ không hợp lệ: {text} (vd 2GB, 500MB)"));
+    };
+    let n: u64 = number.trim().parse().map_err(|_| format!("cỡ không hợp lệ: {text}"))?;
+    n.checked_mul(unit).filter(|b| *b > 0).ok_or_else(|| format!("cỡ không hợp lệ: {text}"))
+}
+
+/// Tệp của mọi user còn hạn dài hơn hạn chung (7 ngày; vd tệp cũ ghi hạn 14 ngày): rút `expiresAt` về
 /// `min(expiresAt, createdAt + 7 ngày)`. Không tự chạy lúc deploy: mặc định chỉ đếm; `--apply` mới ghi. Tệp đã quá 7
 /// ngày bị sweep retention xoá ở vòng kế tiếp (tối đa một giờ), nên sao lưu trước khi `--apply`.
 async fn shorten_retention(db: &Database, apply: bool) -> Result<Value, String> {
@@ -159,6 +198,15 @@ async fn busy(db: &Database, data_dir: &str, scope: Document) -> Result<Outcome,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parse_size_reads_gigabytes_and_megabytes() {
+        assert_eq!(parse_size("2GB"), Ok(2 << 30));
+        assert_eq!(parse_size("500mb"), Ok(500 << 20));
+        assert!(parse_size("0GB").is_err());
+        assert!(parse_size("2TB").is_err());
+        assert!(parse_size("GB").is_err());
+    }
 
     /// Trên Mongo thật (DB dev hoặc mongo của CI): `TRANSCRIPT_TEST_MONGO_URI=… TRANSCRIPT_TEST_DB_NAME=… cargo test
     /// -p scribe-be admin -- --ignored`. Chỉ đếm doc của user test này, vì test khác chạy song song cũng xếp lượt chép.

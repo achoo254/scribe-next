@@ -11,9 +11,9 @@
 //! `TRANSCRIBE_*` trừ `TRANSCRIBE_CONCURRENCY`, `ELEVENLABS_*`, `REALTIME_EMAILS`) không còn được đọc: còn đặt lúc build
 //! thì bị bỏ qua.
 
-/// Giới hạn lưu trữ (một mức cho mọi người) ở `models::storage::LIMITS`.
+/// Giới hạn lưu trữ (mặc định và mức quản trị nâng riêng) ở `models::storage`.
 ///
-/// Hạn giữ tệp dài nhất từng có (gói plus cũ, 14 ngày): doc cũ thiếu `expiresAt` và job cũ dùng mốc này. Red-team #1:
+/// Hạn giữ tệp dài nhất từng có (14 ngày): doc cũ thiếu `expiresAt` và job cũ dùng mốc này. Red-team #1:
 /// sweep là nguồn xoá DUY NHẤT (KHÔNG dùng TTL index native → tránh Mongo xoá doc out-of-band làm mồ côi
 /// file disk).
 pub const RETENTION_DAYS: i64 = 14;

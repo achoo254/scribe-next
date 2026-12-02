@@ -17,7 +17,7 @@ Ký tự đếm bằng số ký tự Unicode (App Store Connect đếm như vậ
 | URL chính sách quyền riêng tư | `https://scribe.hoandat.com/privacy` |
 | URL điều khoản (EULA tuỳ chỉnh, không bắt buộc) | `https://scribe.hoandat.com/terms` |
 | Bản quyền | `2026 hoandat` |
-| Giá | Miễn phí, không mua trong app (gói Plus do người vận hành cấp; trong app không có chỗ mua hay link mua — giữ như vậy để không vướng guideline 3.1.1) |
+| Giá | Miễn phí, không mua trong app (trong app không có chỗ mua hay link mua — giữ như vậy để không vướng guideline 3.1.1) |
 | Thiết bị | Chỉ iPhone (`TARGETED_DEVICE_FAMILY = 1`), iOS 15 trở lên |
 
 ### Văn bản quảng bá (≤ 170)
@@ -51,7 +51,7 @@ TÌM LẠI MỌI THỨ
 
 RIÊNG TƯ
 • Không quảng cáo, không theo dõi.
-• Tệp tự xoá sau 7 ngày (gói miễn phí) hoặc 14 ngày (gói Plus).
+• Tệp tự xoá sau 7 ngày.
 • Xoá tài khoản ở trang tài khoản hoandat.com (menu tài khoản có đường dẫn), mọi dữ liệu Scribe bị xoá theo.
 • Có thể dùng key API của chính bạn (OpenAI, Gemini, Claude, ElevenLabs).
 
@@ -81,7 +81,7 @@ FIND ANYTHING
 
 PRIVATE
 • No ads, no tracking.
-• Files are deleted after 7 days (free plan) or 14 days (Plus).
+• Files are deleted after 7 days.
 • Delete your account and all your data in the app.
 • Bring your own API key (OpenAI, Gemini, Claude, ElevenLabs).
 
@@ -128,7 +128,7 @@ Scribe 在 iPhone 上录制会议，并为你把越南语转写成文字。
 
 隐私
 • 无广告，无跟踪。
-• 文件在 7 天（免费版）或 14 天（Plus 版）后自动删除。
+• 文件在 7 天后自动删除。
 • 可在应用内删除账号及全部数据。
 • 可使用你自己的 API 密钥（OpenAI、Gemini、Claude、ElevenLabs）。
 
@@ -176,7 +176,7 @@ Scribe records meetings and transcribes Vietnamese speech.
 
 Sign-in: tap "Đăng nhập bằng hoandat.com" (Sign in with hoandat.com). hoandat.com is our own account
 service (auth.hoandat.com) shared by our apps. Use the demo account in the Sign-In
-Information fields. It is on the Plus plan and already holds a transcribed sample meeting,
+Information fields. It has a raised storage limit and already holds a transcribed sample meeting,
 so every feature can be tried without recording.
 
 Background audio (UIBackgroundModes: audio): recording continues while the screen is locked,
@@ -203,7 +203,7 @@ Lời đã chép (Transcripts).
 **Tài khoản demo (không bao giờ ghi vào repo):** đề xuất một tài khoản hoandat.com riêng cho người duyệt, ví dụ email `<review email do chủ dự án tạo>`, đăng nhập được không cần thiết bị thứ hai (không 2FA bằng điện thoại, không bị chặn khi đăng nhập từ máy lạ ở Mỹ). Thông tin đăng nhập chỉ nhập vào ô **Sign-In Information** của App Store Connect. Trước khi gửi duyệt:
 
 1. Tạo tài khoản đó trên auth-next, đăng nhập Scribe một lần.
-2. `scribe-be admin set-plan <email> plus --until <ngày sau đợt duyệt>` để người duyệt không chạm hạn mức free.
+2. `scribe-be admin set-storage <email> 2GB` để người duyệt không chạm giới hạn lưu trữ.
 3. Tải lên một bản ghi mẫu (vài phút, tiếng Việt), bấm Chép lời, Tóm tắt, Dịch sang tiếng Anh — để mọi màn hình có dữ liệu như ảnh chụp.
 4. Sau đợt duyệt: đổi mật khẩu hoặc xoá tài khoản đó.
 

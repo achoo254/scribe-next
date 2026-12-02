@@ -146,7 +146,7 @@ pub async fn find_id_by_sub(db: &Database, sub: &str) -> Result<Option<String>, 
     Ok(d.and_then(|d| d.get_object_id("_id").ok().map(|o| o.to_hex())))
 }
 
-/// Email, tên, ảnh và trạng thái của user. Trường `plan`/`planUntil` cũ (thời còn gói free/plus) không được đọc.
+/// Email, tên, ảnh và trạng thái của user.
 pub struct Profile {
     pub email: String,
     /// Tên hiển thị từ IdP; user chưa đăng nhập lại từ khi Scribe lưu tên thì không có.
@@ -199,6 +199,36 @@ pub async fn set_blocked(db: &Database, user_id: &str, reason: Option<&str>) -> 
         .await
         .map(|r| r.matched_count > 0)
         .map_err(|e| AppError::Internal(format!("mongo block user: {e}")))
+}
+
+/// Giới hạn lưu trữ riêng quản trị đặt cho user (`admin set-storage`, trường `storageLimitBytes`); không có thì dùng mức
+/// chung.
+pub async fn storage_limit_bytes(db: &Database, user_id: &str) -> Result<Option<u64>, AppError> {
+    let oid = ObjectId::parse_str(user_id).map_err(|_| AppError::Unauthorized("user id không hợp lệ".into()))?;
+    let doc = db
+        .collection::<Document>(COLL)
+        .find_one(doc! { "_id": oid })
+        .projection(doc! { "storageLimitBytes": 1 })
+        .await
+        .map_err(|e| AppError::Internal(format!("mongo find user: {e}")))?;
+    Ok(doc.and_then(|d| d.get_i64("storageLimitBytes").ok()).and_then(|v| u64::try_from(v).ok()))
+}
+
+/// Đặt (`Some(byte)`) hoặc bỏ (`None`) giới hạn lưu trữ riêng. Trả `false` khi không có user.
+pub async fn set_storage_limit(db: &Database, user_id: &str, bytes: Option<u64>) -> Result<bool, AppError> {
+    let oid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("user id không hợp lệ".into()))?;
+    let update = match bytes {
+        Some(bytes) => {
+            let bytes = i64::try_from(bytes).map_err(|_| AppError::BadRequest("giới hạn quá lớn".into()))?;
+            doc! { "$set": { "storageLimitBytes": bytes } }
+        }
+        None => doc! { "$unset": { "storageLimitBytes": "" } },
+    };
+    db.collection::<Document>(COLL)
+        .update_one(doc! { "_id": oid }, update)
+        .await
+        .map(|r| r.matched_count > 0)
+        .map_err(|e| AppError::Internal(format!("mongo set storage limit: {e}")))
 }
 
 /// Các user có email này (không phân biệt hoa thường). Dùng cho CLI admin: phải khớp đúng một user.

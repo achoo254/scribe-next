@@ -87,19 +87,19 @@ pub async fn manage_list(
     Ok(Json(json!({ "items": items, "retentionDays": retention_days })))
 }
 
-/// `GET /api/me/usage` — dung lượng đã dùng và giới hạn lưu trữ (chung cho mọi người).
+/// `GET /api/me/usage` — dung lượng đã dùng và giới hạn lưu trữ của tài khoản (mức chung hoặc mức quản trị nâng riêng).
 pub async fn usage(
     State(state): State<AppState>,
     Extension(user): Extension<UserId>,
 ) -> Result<Json<Value>, AppError> {
     let used = file::user_usage_bytes(&state.db, &user.0).await?;
-    let limits = storage::LIMITS;
+    let limits = storage::for_user(&state.db, &user.0).await?;
     Ok(Json(json!({
         "usageBytes": used,
         "quotaBytes": limits.quota_bytes,
         "maxFileBytes": limits.max_file_bytes,
         "retentionDays": limits.retention_days,
-        // Không còn gói: luôn "free", giữ cho bản web đóng gói trong app đã phát hành.
+        // Giá trị cố định, giữ cho bản web đóng gói trong app đã phát hành.
         "plan": "free",
     })))
 }

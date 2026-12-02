@@ -2,7 +2,7 @@
 //!
 //! Red-team: #8 sessionId UUID server-sinh + verify userId + validate UUID (chống IDOR/traversal);
 //! #7 resumable stateless (độ dài `.part` trên disk = nguồn sự thật); #14 size cap; #3 quota tăng dần. Cỡ tệp
-//! tối đa và quota chung (`storage::LIMITS`).
+//! tối đa và quota theo tài khoản (`storage::for_user`).
 
 use crate::audit;
 use crate::auth::UserId;
@@ -53,7 +53,7 @@ pub async fn init(
         return Err(AppError::BadRequest("size không hợp lệ".into()));
     }
     let size = req.size as u64;
-    let storage = storage::LIMITS;
+    let storage = storage::for_user(&state.db, &user.0).await?;
     if size > storage.max_file_bytes {
         return Err(AppError::TooLarge(storage.file_too_large_message()));
     }
@@ -132,7 +132,7 @@ pub async fn chunk(
 
     let written = tokio::fs::metadata(&part).await.map(|m| m.len()).unwrap_or(0);
     // Size cap + quota tăng dần — abort sớm, dọn .part để không ăn disk (box shared).
-    let storage = storage::LIMITS;
+    let storage = storage::for_user(&state.db, &user.0).await?;
     if written > storage.max_file_bytes {
         let _ = tokio::fs::remove_file(&part).await;
         return Err(AppError::TooLarge(storage.file_too_large_message()));

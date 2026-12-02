@@ -540,9 +540,9 @@ pub async fn me(
     let profile = user::find_profile(&state.db, &user.0)
         .await?
         .ok_or_else(|| AppError::Unauthorized("user không tồn tại".into()))?;
-    // Không còn gói free/plus: giới hạn lưu trữ chung cho mọi người. Giữ `plan` (tên luôn "free", không có hạn) cho bản
+    // Giới hạn lưu trữ của tài khoản (mặc định hoặc mức quản trị nâng riêng). Trường `plan` (tên cố định, không có hạn) giữ cho bản
     // web đóng gói trong app đã phát hành.
-    let limits = storage::LIMITS;
+    let limits = storage::for_user(&state.db, &user.0).await?;
     let plan_info = json!({
         "name": "free",
         "until": Value::Null,

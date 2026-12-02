@@ -123,7 +123,7 @@ pub async fn ensure_indexes(db: &Database) -> Result<(), String> {
 /// Tiền tố `_id` của các sổ dùng riêng của user, mỗi tiền tố một regex `^…` (dùng được index `_id`).
 fn ledger_prefixes(user_id: &str) -> [(&'static str, Vec<String>); 3] {
     [
-        // Sổ phút tháng, sổ ngày gói free, sổ phút bằng key riêng.
+        // Sổ phút tháng, sổ ngày, sổ phút bằng key riêng.
         ("transcribe_usage", ["u", "d", "b"].iter().map(|p| format!("{p}:{user_id}:")).collect()),
         // Lượt ngày tóm tắt / hỏi đáp / dịch, chi phí tháng.
         (
