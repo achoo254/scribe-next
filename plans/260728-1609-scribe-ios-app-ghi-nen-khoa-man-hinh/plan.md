@@ -184,7 +184,7 @@ Bốn hành vi đã verify, phải hiện diện trong thiết kế client:
 | # | Phase | Tier | Trạng thái |
 |---|-------|------|-----------|
 | 1 | [Vỏ Capacitor + transport + auth + parity không-ghi](./phase-01-vo-capacitor-va-auth.md) | **L** | Xong. Gate 0 đạt 15/10; đăng nhập hoandat-auth, ghi, tải lên, chép lời, phát lại đạt trên iPhone 16/10. "Tải tệp lên"/"Cắt file" trong app sửa 17/10 (xem dưới), chờ kiểm lại trên máy |
-| 2 | [Recorder + upload](./phase-02-recorder-va-upload.md) | **L** | Xong, QA trên iPhone 16/10 (khoá màn hình, kill app, đăng xuất khi còn đoạn, 48 phút không sạc). Còn: cuộc gọi đến, AirPods, chế độ máy bay |
+| 2 | [Recorder + upload](./phase-02-recorder-va-upload.md) | **L** | Xong, QA trên iPhone 16/10 (khoá màn hình, kill app, đăng xuất khi còn đoạn, 48 phút không sạc). Còn: cuộc gọi đến, chế độ máy bay |
 | 3 | [UI parity tab Ghi âm](./phase-03-ui-parity-tab-ghi-am.md) | **M** | Xong, QA trên iPhone 16/10. Giao diện mới (refactor 16/10 chiều) chưa cài lên máy — xem "Lần cắm iPhone tới" |
 | 4 | [Deploy, vận hành, lộ trình App Store](./phase-04-deploy-va-van-hanh.md) | **S** | Xong: `pnpm run ios:device`, `docs/ios-app.md`, lộ trình App Store trong `docs/project-roadmap.md` |
 | 5 | [Realtime transcript](./phase-05-realtime-transcript.md) | **L** | Đang làm — mã xong 17/10 (backend, Swift, giao diện; chỉ email trong `REALTIME_EMAILS`); 19/10 đổi sang ElevenLabs Scribe v2 Realtime (OpenAI dự phòng qua `REALTIME_PROVIDER`), đã thử thật từ Mac. Còn đo trên iPhone thật: Gate 0 bước 2 và Success Criteria |
@@ -233,9 +233,9 @@ Bấm thử trên máy, theo thứ tự:
 8. Ghi 2–3 phút, khoá màn hình giữa chừng, bấm "Đánh dấu" trước và sau khi khoá → mở bản chép lời, mốc nằm đúng giây.
 9. Tìm kiếm một từ trong bản đã chép → bấm kết quả tua đúng chỗ; hỏi một câu → có trích mốc giây.
 10. Đánh dấu từ màn hình khoá: bắt đầu ghi, khoá máy → màn hình khoá (và Control Center) có mục **"Scribe đang ghi"** với thời gian chạy. Bấm nút tạm dừng ở đó → tiêu đề đổi thành "Đã đánh dấu mm:ss" vài giây, bản ghi **vẫn chạy** (thời gian không dừng). Bấm hai lần thật nhanh → chỉ thêm một mốc. Không thấy mục này → thử đặt `playsSilenceWhileRecording` ngược lại để so; ghi lâu 10 phút xem pin và âm thu không có tạp.
-11. ~~Bỏ qua theo chủ dự án 17/10~~ Đeo AirPods (micro vẫn là micro iPhone) khi đang ghi và khoá máy: bấm 1 lần, rồi bấm 2 lần → mỗi lần thêm một mốc, không dừng ghi. Thử thêm khi AirPods là micro nếu chọn được.
-12. Mở khoá, mở app → nút "Đánh dấu" vẫn chạy như cũ; dừng ghi → mở bản chép lời: các mốc bấm từ màn hình khoá/AirPods nằm đúng giây. Thử thêm: bấm mốc khi khoá → vuốt tắt app → mở lại → mốc vẫn có.
-13. Còn nợ từ trước: cuộc gọi đến khi đang ghi, AirPods, chế độ máy bay khi đang tải (cần máy thứ hai + AirPods).
+11. ~~AirPods~~: bỏ hẳn 03/12/2026, chủ dự án không có nhu cầu.
+12. Mở khoá, mở app → nút "Đánh dấu" vẫn chạy như cũ; dừng ghi → mở bản chép lời: các mốc bấm từ màn hình khoá nằm đúng giây. Thử thêm: bấm mốc khi khoá → vuốt tắt app → mở lại → mốc vẫn có.
+13. Còn nợ từ trước: cuộc gọi đến khi đang ghi, chế độ máy bay khi đang tải (cần máy thứ hai).
 Mục 14–18 chạy với ElevenLabs (19/10): cài app mới **trước hoặc cùng lúc** deploy backend mới — app cũ (17/10) gặp backend mặc định ElevenLabs sẽ báo lỗi chép trực tiếp (ghi vẫn chạy).
 
 14. **Chép trực tiếp** (cần bản backend có `REALTIME_EMAILS` chứa email chủ sản phẩm): bật công tắc "Chép trực tiếp" → ghi → panel "Đang chép" hiện câu sau mỗi lần ngừng nói, mốc đúng đồng hồ ghi. Tài khoản khác (ngoài danh sách) → panel báo chưa được dùng, ghi vẫn chạy. Tắt công tắc → ghi bình thường, log backend không có `realtime.token`.

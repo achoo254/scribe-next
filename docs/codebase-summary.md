@@ -127,5 +127,5 @@ Build musl bằng `cargo zigbuild` → binary `/opt/scribe-be/scribe-be` (system
 - Dịch: biên bản trong tài liệu xuất có `lang` giữ ngôn ngữ gốc; tìm kiếm và hỏi đáp chỉ trên chữ gốc.
 - Tìm kiếm lấy tối đa 2000 câu ứng viên mỗi lần (phiên mới trước): kho rất lớn với câu tìm một từ rất phổ biến có thể không thấy hết kết quả cũ, và `total` cũng chỉ tính trong phạm vi đó.
 - Chưa có unit test cho `RateLimiter` (logic pure, mock được).
-- App iPhone: còn kiểm cuộc gọi đến, AirPods, chế độ máy bay (xem [ios-app.md](./ios-app.md)).
+- App iPhone: còn kiểm cuộc gọi đến, chế độ máy bay (xem [ios-app.md](./ios-app.md)).
 - QA thủ công ghi mic/màn hình thật (getUserMedia/getDisplayMedia không automate được).

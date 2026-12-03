@@ -131,7 +131,7 @@ Hai chỗ **không** drop-in được (bản 1 chỉ so tên field, không so ch
 - [ ] Ghi **60 phút** khoá màn hình liên tục, **không sạc** → mọi đoạn đọc lại đúng thời lượng; log ghi `nguồn=KHÔNG-sạc`
 - [ ] Pin tụt **≤ 12%**, đo qua **Cài đặt → Pin → theo app** (không dùng `batteryLevel` — Phase 0 đã chứng minh nó dưới ngưỡng phân giải 1%)
 - [ ] **Cuộc gọi đến** giữa phiên → engine dựng lại, đoạn trước và sau đều đọc được
-- [ ] Rút/cắm AirPods → xoay đoạn theo format mới, không đoạn nào hỏng
+- ~~Rút/cắm AirPods → xoay đoạn theo format mới, không đoạn nào hỏng~~ (bỏ 03/12/2026, không có nhu cầu)
 - [ ] Xoay đoạn < 50ms; đoạn đầu có ftyp `M4A `
 
 **Upload:**
