@@ -56,7 +56,7 @@ Backend prod hiện chưa có access log/audit (commit `fa810f1` mới ở repo,
 | Xoay đoạn theo phút | ✅ 11 lần, **9.6–11.0ms** |
 | Lỗi ghi / engine chết / bị hệ thống kill | ✅ **0 / 0 / 0** |
 | Chi phí pin | ⏸ dưới ngưỡng phân giải 1% của `batteryLevel` — đo lại ở Phase 2 với ngưỡng số |
-| Cuộc gọi đến thật | ⏸ chưa đo — gate của Phase 2 |
+| Cuộc gọi đến thật | ~~chưa đo~~ — bỏ 03/12/2026, không có nhu cầu |
 
 Bốn bài học kỹ thuật **bắt buộc mang sang app thật** (đều đã trả giá bằng lỗi thật ở spike):
 
@@ -184,7 +184,7 @@ Bốn hành vi đã verify, phải hiện diện trong thiết kế client:
 | # | Phase | Tier | Trạng thái |
 |---|-------|------|-----------|
 | 1 | [Vỏ Capacitor + transport + auth + parity không-ghi](./phase-01-vo-capacitor-va-auth.md) | **L** | Xong. Gate 0 đạt 15/10; đăng nhập hoandat-auth, ghi, tải lên, chép lời, phát lại đạt trên iPhone 16/10. "Tải tệp lên"/"Cắt file" trong app sửa 17/10 (xem dưới), chờ kiểm lại trên máy |
-| 2 | [Recorder + upload](./phase-02-recorder-va-upload.md) | **L** | Xong, QA trên iPhone 16/10 (khoá màn hình, kill app, đăng xuất khi còn đoạn, 48 phút không sạc). Còn: cuộc gọi đến, chế độ máy bay |
+| 2 | [Recorder + upload](./phase-02-recorder-va-upload.md) | **L** | Xong, QA trên iPhone 16/10 (khoá màn hình, kill app, đăng xuất khi còn đoạn, 48 phút không sạc). Còn: chế độ máy bay (cuộc gọi đến, AirPods: bỏ 03/12/2026) |
 | 3 | [UI parity tab Ghi âm](./phase-03-ui-parity-tab-ghi-am.md) | **M** | Xong, QA trên iPhone 16/10. Giao diện mới (refactor 16/10 chiều) chưa cài lên máy — xem "Lần cắm iPhone tới" |
 | 4 | [Deploy, vận hành, lộ trình App Store](./phase-04-deploy-va-van-hanh.md) | **S** | Xong: `pnpm run ios:device`, `docs/ios-app.md`, lộ trình App Store trong `docs/project-roadmap.md` |
 | 5 | [Realtime transcript](./phase-05-realtime-transcript.md) | **L** | Đang làm — mã xong 17/10 (backend, Swift, giao diện; chỉ email trong `REALTIME_EMAILS`); 19/10 đổi sang ElevenLabs Scribe v2 Realtime (OpenAI dự phòng qua `REALTIME_PROVIDER`), đã thử thật từ Mac. Còn đo trên iPhone thật: Gate 0 bước 2 và Success Criteria |
@@ -235,7 +235,7 @@ Bấm thử trên máy, theo thứ tự:
 10. Đánh dấu từ màn hình khoá: bắt đầu ghi, khoá máy → màn hình khoá (và Control Center) có mục **"Scribe đang ghi"** với thời gian chạy. Bấm nút tạm dừng ở đó → tiêu đề đổi thành "Đã đánh dấu mm:ss" vài giây, bản ghi **vẫn chạy** (thời gian không dừng). Bấm hai lần thật nhanh → chỉ thêm một mốc. Không thấy mục này → thử đặt `playsSilenceWhileRecording` ngược lại để so; ghi lâu 10 phút xem pin và âm thu không có tạp.
 11. ~~AirPods~~: bỏ hẳn 03/12/2026, chủ dự án không có nhu cầu.
 12. Mở khoá, mở app → nút "Đánh dấu" vẫn chạy như cũ; dừng ghi → mở bản chép lời: các mốc bấm từ màn hình khoá nằm đúng giây. Thử thêm: bấm mốc khi khoá → vuốt tắt app → mở lại → mốc vẫn có.
-13. Còn nợ từ trước: cuộc gọi đến khi đang ghi, chế độ máy bay khi đang tải (cần máy thứ hai).
+13. Còn nợ từ trước: chế độ máy bay khi đang tải. Cuộc gọi đến: bỏ hẳn 03/12/2026, không có nhu cầu.
 Mục 14–18 chạy với ElevenLabs (19/10): cài app mới **trước hoặc cùng lúc** deploy backend mới — app cũ (17/10) gặp backend mặc định ElevenLabs sẽ báo lỗi chép trực tiếp (ghi vẫn chạy).
 
 14. **Chép trực tiếp** (cần bản backend có `REALTIME_EMAILS` chứa email chủ sản phẩm): bật công tắc "Chép trực tiếp" → ghi → panel "Đang chép" hiện câu sau mỗi lần ngừng nói, mốc đúng đồng hồ ghi. Tài khoản khác (ngoài danh sách) → panel báo chưa được dùng, ghi vẫn chạy. Tắt công tắc → ghi bình thường, log backend không có `realtime.token`.
@@ -247,7 +247,7 @@ Mục 14–18 chạy với ElevenLabs (19/10): cài app mới **trước hoặc 
 ## Success Criteria (toàn plan)
 
 - [ ] Ghi 60 phút khoá màn hình liên tục, **không sạc** → mọi đoạn nguyên vẹn; pin tụt **≤ 12%**, đo qua *Cài đặt → Pin → theo app* (không dùng `batteryLevel`, Phase 0 đã chứng minh nó dưới ngưỡng phân giải)
-- [ ] Cuộc gọi đến giữa phiên → tự phục hồi, đoạn trước và sau đều đọc được
+- ~~Cuộc gọi đến giữa phiên → tự phục hồi, đoạn trước và sau đều đọc được~~ (bỏ 03/12/2026, không có nhu cầu)
 - [ ] Chế độ máy bay giữa phiên → đoạn giữ trên đĩa, tự upload lại khi có mạng
 - [ ] Kill app giữa phiên → mở lại upload nốt; đoạn đang mở được **báo cáo là mất**, không im lặng bỏ qua
 - [ ] Offline **> 24 giờ** rồi mới có mạng → đoạn tồn vẫn upload được (session server đã bị sweep)
