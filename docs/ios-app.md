@@ -106,7 +106,7 @@ Công tắc **"Chép trực tiếp"** trên thẻ ghi (mặc định tắt, nh�
 | m4a qua BE | `ftyp` = `M4A `; `infer 0.16` (cùng bản BE dùng) nhận `audio/m4a`; BE trả `audio/mp4` khi phát |
 | Gate 1 — đăng nhập trên iPhone | Firebase: đạt (2026-10-16 sáng, bản cũ). auth-next trên prod: đạt (2026-10-16 chiều) — `native/exchange` 200, một thiết bị + một phiên mobile, ghi, tải lên, chép lời bằng key server, phát lại |
 | Ghi khi khoá màn hình ~3 phút, đoạn 1 phút, tải lên | Đạt (2026-10-16): 3 đoạn tới server ngay khi xong (08:24:24, 08:25:24, 08:26:20), AAC 48 kHz mono, 60,05 + 60,05 + 56,06 s liền mạch; phát lại 200; `session.json` đánh dấu đã tải, không còn `.m4a` trên máy |
-| Chế độ máy bay khi đang tải | **Chưa**. Cuộc gọi đến và AirPods: không kiểm (bỏ 03/12/2026, không có nhu cầu) |
+| Chế độ máy bay khi đang tải, cuộc gọi đến, AirPods | Không kiểm (bỏ 03/12/2026, không có nhu cầu) |
 | Kill app khi đang ghi | Đạt (2026-10-16): vuốt tắt sau ~30 s; mở lại thì đoạn dở 31,3 s được đối soát và tải lên (server 08:29:41, ffprobe 31,36 s) |
 | Đăng xuất khi còn đoạn chưa tải | Đạt (2026-10-16): đoạn 90,8 s ở lại trên máy, `uploaded: false`; server có `recordings/init` 3 s trước `logout` nhưng không có `finalize`, không file nào vào tài khoản. Sau đăng xuất máy có mạng, 08:31:51–08:35:02 (gồm lúc mở app để đăng nhập lại) server không nhận request nào. Đăng nhập lại cùng tài khoản (08:35:02) thì đoạn tồn tải nốt ngay: `finalize` 08:35:03 nối tiếp phiên tải cũ (không `init` mới), ffprobe 90,86 s, đúng một file |
 | Ghi khi đổi trang, vuốt lùi và khoá màn hình (giao diện có URL) | Đạt (2026-10-16): đoạn 1 phút, một phiên, 3 đoạn 60 + 60 + 48 s, `init`/`finalize` 200, không lỗi, không phiên treo |

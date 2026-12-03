@@ -156,7 +156,7 @@ AudioRecorder (Phase 2) ── tap PCM ──▶ RealtimeTranscriber.swift
 
 - [ ] Gate 0 có số liệu: thời hạn token, trần thời lượng phiên, số lần rớt kết nối trong 30 phút khoá máy.
 - [ ] Ghi 60 phút, khoá máy liên tục: số câu nhận được ≥ 95% số câu do `server_vad` chốt; mở máy thấy đủ.
-- [ ] Bật chế độ máy bay 2 phút giữa phiên: file AAC nguyên vẹn; realtime tự nối lại; đoạn mất được đánh dấu rõ.
+- ~~Bật chế độ máy bay 2 phút giữa phiên: file AAC nguyên vẹn; realtime tự nối lại; đoạn mất được đánh dấu rõ.~~ (bỏ 03/12/2026, không có nhu cầu)
 - [ ] Tắt công tắc realtime: không có request nào tới OpenAI (kiểm bằng log backend: không cấp token).
 - [ ] Tài khoản ngoài allowlist xin token → 403; chạm trần phút → lỗi rõ ràng, việc ghi vẫn chạy.
 - [ ] Pin ≤ 15% cho 60 phút, đo theo *Cài đặt → Pin*.

@@ -136,7 +136,7 @@ Hai chỗ **không** drop-in được (bản 1 chỉ so tên field, không so ch
 
 **Upload:**
 - [ ] Ghi 10 phút / đoạn 1 phút → **10 đoạn trong Lịch sử ghi**, phát và tua từng đoạn
-- [ ] Chế độ máy bay giữa lúc upload → tắt đi → tự tiếp tục, không trùng bản ghi
+- ~~Chế độ máy bay giữa lúc upload → tắt đi → tự tiếp tục, không trùng bản ghi~~ (bỏ 03/12/2026, không có nhu cầu)
 - [ ] Kill app khi còn đoạn chưa upload → mở lại tự upload nốt, **đúng một** `.part` phía server
 - [ ] Kill app **giữa lúc đang ghi** → mở lại báo rõ mất bao nhiêu giây của đoạn đang mở
 - [ ] Giả lập session hết hạn (hạ `session_ttl_secs` trên BE scratch xuống 3 phút) → ghi 15 phút → **mọi đoạn vẫn upload** nhờ auto-refresh

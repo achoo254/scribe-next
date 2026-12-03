@@ -184,7 +184,7 @@ Bốn hành vi đã verify, phải hiện diện trong thiết kế client:
 | # | Phase | Tier | Trạng thái |
 |---|-------|------|-----------|
 | 1 | [Vỏ Capacitor + transport + auth + parity không-ghi](./phase-01-vo-capacitor-va-auth.md) | **L** | Xong. Gate 0 đạt 15/10; đăng nhập hoandat-auth, ghi, tải lên, chép lời, phát lại đạt trên iPhone 16/10. "Tải tệp lên"/"Cắt file" trong app sửa 17/10 (xem dưới), chờ kiểm lại trên máy |
-| 2 | [Recorder + upload](./phase-02-recorder-va-upload.md) | **L** | Xong, QA trên iPhone 16/10 (khoá màn hình, kill app, đăng xuất khi còn đoạn, 48 phút không sạc). Còn: chế độ máy bay (cuộc gọi đến, AirPods: bỏ 03/12/2026) |
+| 2 | [Recorder + upload](./phase-02-recorder-va-upload.md) | **L** | Xong, QA trên iPhone 16/10 (khoá màn hình, kill app, đăng xuất khi còn đoạn, 48 phút không sạc). Chế độ máy bay, cuộc gọi đến, AirPods: bỏ 03/12/2026 |
 | 3 | [UI parity tab Ghi âm](./phase-03-ui-parity-tab-ghi-am.md) | **M** | Xong, QA trên iPhone 16/10. Giao diện mới (refactor 16/10 chiều) chưa cài lên máy — xem "Lần cắm iPhone tới" |
 | 4 | [Deploy, vận hành, lộ trình App Store](./phase-04-deploy-va-van-hanh.md) | **S** | Xong: `pnpm run ios:device`, `docs/ios-app.md`, lộ trình App Store trong `docs/project-roadmap.md` |
 | 5 | [Realtime transcript](./phase-05-realtime-transcript.md) | **L** | Đang làm — mã xong 17/10 (backend, Swift, giao diện; chỉ email trong `REALTIME_EMAILS`); 19/10 đổi sang ElevenLabs Scribe v2 Realtime (OpenAI dự phòng qua `REALTIME_PROVIDER`), đã thử thật từ Mac. Còn đo trên iPhone thật: Gate 0 bước 2 và Success Criteria |
@@ -235,12 +235,12 @@ Bấm thử trên máy, theo thứ tự:
 10. Đánh dấu từ màn hình khoá: bắt đầu ghi, khoá máy → màn hình khoá (và Control Center) có mục **"Scribe đang ghi"** với thời gian chạy. Bấm nút tạm dừng ở đó → tiêu đề đổi thành "Đã đánh dấu mm:ss" vài giây, bản ghi **vẫn chạy** (thời gian không dừng). Bấm hai lần thật nhanh → chỉ thêm một mốc. Không thấy mục này → thử đặt `playsSilenceWhileRecording` ngược lại để so; ghi lâu 10 phút xem pin và âm thu không có tạp.
 11. ~~AirPods~~: bỏ hẳn 03/12/2026, chủ dự án không có nhu cầu.
 12. Mở khoá, mở app → nút "Đánh dấu" vẫn chạy như cũ; dừng ghi → mở bản chép lời: các mốc bấm từ màn hình khoá nằm đúng giây. Thử thêm: bấm mốc khi khoá → vuốt tắt app → mở lại → mốc vẫn có.
-13. Còn nợ từ trước: chế độ máy bay khi đang tải. Cuộc gọi đến: bỏ hẳn 03/12/2026, không có nhu cầu.
+13. ~~Còn nợ từ trước: chế độ máy bay khi đang tải, cuộc gọi đến~~: bỏ hẳn 03/12/2026, không có nhu cầu.
 Mục 14–18 chạy với ElevenLabs (19/10): cài app mới **trước hoặc cùng lúc** deploy backend mới — app cũ (17/10) gặp backend mặc định ElevenLabs sẽ báo lỗi chép trực tiếp (ghi vẫn chạy).
 
 14. **Chép trực tiếp** (cần bản backend có `REALTIME_EMAILS` chứa email chủ sản phẩm): bật công tắc "Chép trực tiếp" → ghi → panel "Đang chép" hiện câu sau mỗi lần ngừng nói, mốc đúng đồng hồ ghi. Tài khoản khác (ngoài danh sách) → panel báo chưa được dùng, ghi vẫn chạy. Tắt công tắc → ghi bình thường, log backend không có `realtime.token`.
 15. Gate 0 bước 2 của Phase 5: bật chép trực tiếp, ghi **30 phút khoá máy liên tục** → mở lại thấy đủ câu nói trong lúc khoá; đếm số dòng "mất đoạn này" (số lần rớt kết nối); ghi % pin ở *Cài đặt → Pin*. Sau đó ghi 60 phút để đo Success Criteria (≥ 95% câu, pin ≤ 15%).
-16. Giữa phiên bật **chế độ máy bay 2 phút** → panel "Mất kết nối từ mm:ss", tắt máy bay → tự nối lại, có một dòng "mất đoạn này"; file m4a nguyên vẹn, Lịch sử ghi đủ đoạn.
+16. ~~Chế độ máy bay 2 phút giữa phiên~~: bỏ 03/12/2026, không có nhu cầu.
 17. Ghi quá 10 phút có chép trực tiếp → qua mốc đổi token (mỗi ~10 phút) không mất câu; `admin usage` thấy phút tăng xấp xỉ thời lượng stream (không gấp đôi), sổ giờ ElevenLabs (`elevenlabs.usedMinutes`) tăng khoảng 1,77 lần thời lượng stream.
 18. ElevenLabs: chữ tạm hiện trong lúc nói rồi được thay bằng câu chốt (chốt sau khoảng 1 giây im lặng; nói liền thì tối đa khoảng 36 giây một câu); mốc câu khớp đồng hồ ghi, kể cả sau khi nối lại (máy bay ở mục 16) và sau mốc đổi token; ngồi im hơn 15 giây vẫn không mất kết nối (app gửi audio liên tục). So độ chính xác với bản chép cả file sau khi tải lên.
 
@@ -248,7 +248,7 @@ Mục 14–18 chạy với ElevenLabs (19/10): cài app mới **trước hoặc 
 
 - [ ] Ghi 60 phút khoá màn hình liên tục, **không sạc** → mọi đoạn nguyên vẹn; pin tụt **≤ 12%**, đo qua *Cài đặt → Pin → theo app* (không dùng `batteryLevel`, Phase 0 đã chứng minh nó dưới ngưỡng phân giải)
 - ~~Cuộc gọi đến giữa phiên → tự phục hồi, đoạn trước và sau đều đọc được~~ (bỏ 03/12/2026, không có nhu cầu)
-- [ ] Chế độ máy bay giữa phiên → đoạn giữ trên đĩa, tự upload lại khi có mạng
+- ~~Chế độ máy bay giữa phiên → đoạn giữ trên đĩa, tự upload lại khi có mạng~~ (bỏ 03/12/2026, không có nhu cầu)
 - [ ] Kill app giữa phiên → mở lại upload nốt; đoạn đang mở được **báo cáo là mất**, không im lặng bỏ qua
 - [ ] Offline **> 24 giờ** rồi mới có mạng → đoạn tồn vẫn upload được (session server đã bị sweep)
 - [ ] Tab **Cắt file** đầy đủ trên iPhone (chọn file → upload → cắt → tải kết quả **về máy**)
