@@ -69,7 +69,7 @@ async fn split_parts_creates_expected_segments() {
     let input = gen_wav(&dir, "song.wav", 12);
     let out = dir.join("out");
     // 12s chia 4 phần → mốc 3/6/9s → đúng 4 đoạn (trước đây có thể ra đoạn thứ 5 gần rỗng).
-    let segs = split_file(FFMPEG, FFPROBE, &input, SplitCriterion::Parts, 4.0, out.to_str().unwrap(), |_| {})
+    let segs = split_file(FFMPEG, FFPROBE, &input, SplitCriterion::Parts, 4.0, &[], out.to_str().unwrap(), |_| {})
         .await
         .expect("split_file");
     assert_eq!(segs.len(), 4, "số đoạn");
@@ -87,6 +87,29 @@ async fn split_parts_creates_expected_segments() {
 }
 
 #[tokio::test]
+async fn split_timeline_cuts_at_the_chosen_marks() {
+    if !tools_available() {
+        eprintln!("SKIP split_timeline_cuts_at_the_chosen_marks: ffmpeg/ffprobe không có trên PATH");
+        return;
+    }
+    let dir = temp_dir("timeline");
+    let input = gen_wav(&dir, "talk.wav", 12);
+    let out = dir.join("out");
+    // Mốc chọn lộn xộn + mốc sát cuối tệp (bị bỏ) → đúng 3 đoạn: 0–2s, 2–7s, 7–12s.
+    let segs = split_file(
+        FFMPEG, FFPROBE, &input, SplitCriterion::Timeline, 0.0, &[7.0, 2.0, 11.8], out.to_str().unwrap(), |_| {},
+    )
+    .await
+    .expect("split_file timeline");
+    assert_eq!(segs.len(), 3, "số đoạn");
+    let first = probe_file(FFPROBE, &segs[0].path).await.expect("probe đoạn đầu");
+    assert!((1.5..=2.5).contains(&first.duration_s), "đoạn đầu {}s ngoài [1.5,2.5]", first.duration_s);
+    let second = probe_file(FFPROBE, &segs[1].path).await.expect("probe đoạn hai");
+    assert!((4.5..=5.5).contains(&second.duration_s), "đoạn hai {}s ngoài [4.5,5.5]", second.duration_s);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
 async fn split_file_into_uses_caller_subdir() {
     if !tools_available() {
         eprintln!("SKIP split_file_into_uses_caller_subdir: ffmpeg/ffprobe không có trên PATH");
@@ -97,7 +120,7 @@ async fn split_file_into_uses_caller_subdir() {
     let out = dir.join("out");
     // sub tường minh KHÁC stem → đúng cơ chế né trùng tên giữa nhiều file nguồn.
     let segs = split_file_into(
-        FFMPEG, FFPROBE, &input, SplitCriterion::Parts, 2.0, out.to_str().unwrap(), "clip_2", |_| {},
+        FFMPEG, FFPROBE, &input, SplitCriterion::Parts, 2.0, &[], out.to_str().unwrap(), "clip_2", |_| {},
     )
     .await
     .expect("split_file_into");

@@ -372,6 +372,7 @@ impl Ctx<'_> {
                     "inputFileId": j.input_file_id,
                     "criterion": j.criterion,
                     "value": j.value,
+                    "cutTimes": j.cut_times,
                     "recordingSplit": j.recording_split,
                     "segments": j.segments,
                     "error": j.error,

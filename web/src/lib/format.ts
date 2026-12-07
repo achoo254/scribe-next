@@ -25,6 +25,39 @@ export function formatDuration(seconds?: number): string {
 	return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
+/**
+ * A position in a file: `m:ss` or `h:mm:ss`, with tenths when the time is
+ * not a whole second (`1:23.4`).
+ */
+export function formatTimecode(seconds: number): string {
+	const tenths =
+		Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 10) : 0;
+	const whole = Math.floor(tenths / 10);
+	const fraction = tenths % 10 === 0 ? "" : `.${tenths % 10}`;
+	const h = Math.floor(whole / 3600);
+	const m = Math.floor((whole % 3600) / 60);
+	const s = `${pad(whole % 60)}${fraction}`;
+	return h > 0 ? `${h}:${pad(m)}:${s}` : `${m}:${s}`;
+}
+
+/**
+ * Seconds from a typed position: `90`, `1:30`, `1:02:03`, with an optional
+ * fraction on the seconds (`1:30.5`); null when it is not one.
+ */
+export function parseTimecode(raw: string): number | null {
+	const parts = raw.trim().split(":");
+	if (parts.length > 3 || parts.some((part) => part.trim() === "")) return null;
+	const numbers = parts.map((part) => Number(part.trim()));
+	if (numbers.some((n) => !Number.isFinite(n) || n < 0)) return null;
+	const seconds = numbers.at(-1) ?? 0;
+	const whole = numbers.slice(0, -1);
+	if (whole.some((n) => !Number.isInteger(n))) return null;
+	// Minutes and seconds after a larger unit stay below 60.
+	if (numbers.length > 1 && seconds >= 60) return null;
+	if (numbers.length === 3 && (numbers[1] ?? 0) >= 60) return null;
+	return whole.reduce((total, n) => total * 60 + n, 0) * 60 + seconds;
+}
+
 /** Elapsed clock of a running recording: `m:ss`, minutes keep growing. */
 export function formatClock(seconds: number): string {
 	const total =

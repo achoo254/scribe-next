@@ -33,6 +33,9 @@ export interface SplitPageState {
 	setCriterion: (criterion: JobCriterion) => void;
 	value: string;
 	setValue: (value: string) => void;
+	/** Cut points (seconds) of the `timeline` criterion, for the chosen file. */
+	cutTimes: number[];
+	setCutTimes: (cutTimes: number[]) => void;
 	/** Takes a new file: forgets the previous result, uploads this one. */
 	choose: (file: File) => Promise<void>;
 }
@@ -46,6 +49,7 @@ export function SplitPageProvider({ children }: { children: ReactNode }) {
 	const [file, setFile] = useState<File | null>(null);
 	const [criterion, setCriterion] = useState<JobCriterion>("minutes");
 	const [value, setValue] = useState("10");
+	const [cutTimes, setCutTimes] = useState<number[]>([]);
 
 	// Uploads and segments count against the quota.
 	useEffect(() => {
@@ -57,6 +61,8 @@ export function SplitPageProvider({ children }: { children: ReactNode }) {
 
 	async function choose(next: File): Promise<void> {
 		setFile(next);
+		// Cut points belong to the previous file's timeline.
+		setCutTimes([]);
 		// Clear the previous file's result so its zip is not downloaded by mistake.
 		job.reset();
 		upload.reset();
@@ -73,6 +79,8 @@ export function SplitPageProvider({ children }: { children: ReactNode }) {
 				setCriterion,
 				value,
 				setValue,
+				cutTimes,
+				setCutTimes,
 				choose,
 			}}
 		>

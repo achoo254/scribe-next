@@ -18,6 +18,7 @@ import { formatDuration } from "../../lib/format";
 import { ManagedFilesCard } from "./managed-files-card";
 import { SplitCriteria, parseSplitValue } from "./split-criteria";
 import { useSplitPageState } from "./split-state";
+import { SplitTimeline } from "./split-timeline";
 
 /**
  * "Cắt file" page (Mode B): upload a file → choose how to cut → download
@@ -36,10 +37,17 @@ export function SplitPage() {
 		setCriterion,
 		value,
 		setValue,
+		cutTimes,
+		setCutTimes,
 		choose,
 	} = useSplitPageState();
 	const input = useRef<HTMLInputElement>(null);
-	const amount = parseSplitValue(criterion, value);
+	const timeline = criterion === "timeline";
+	const amount = timeline
+		? cutTimes.length > 0
+			? cutTimes.length
+			: null
+		: parseSplitValue(criterion, value);
 	const busy = isJobBusy(job.status);
 
 	return (
@@ -128,6 +136,16 @@ export function SplitPage() {
 							onValueChange={setValue}
 							disabled={busy}
 						/>
+						{timeline ? (
+							<SplitTimeline
+								fileId={upload.result.fileId}
+								durationS={upload.result.durationS}
+								video={file?.type.startsWith("video/") ?? false}
+								marks={cutTimes}
+								onMarksChange={setCutTimes}
+								disabled={busy}
+							/>
+						) : null}
 						<Button
 							variant="primary"
 							size="lg"
@@ -142,6 +160,7 @@ export function SplitPage() {
 										inputFileId: upload.result.fileId,
 										criterion,
 										value: amount,
+										...(timeline ? { cutTimes } : {}),
 									});
 								}
 							}}

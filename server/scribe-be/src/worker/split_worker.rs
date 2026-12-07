@@ -64,6 +64,7 @@ impl Worker for SplitWorker {
             &split_input,
             job.criterion,
             job.value,
+            job.cut_times.as_deref().unwrap_or_default(),
             &out_dir,
             |_p| {},
         )

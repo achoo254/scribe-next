@@ -1,7 +1,10 @@
 //! Cắt 1 file → nhiều đoạn (ffmpeg segment muxer + `-c copy`). Tiến độ qua callback.
 
 use crate::probe::{probe_file, size_cut_times};
-use crate::{compute_segment_time, new_command, parts_cut_times, step_cut_times, stem_of, MediaInfo, OutFile, SplitProgress};
+use crate::{
+    compute_segment_time, new_command, parts_cut_times, step_cut_times, stem_of, timeline_cut_times, MediaInfo, OutFile,
+    SplitProgress,
+};
 use std::path::Path;
 use std::process::Stdio;
 use std::time::Duration;
@@ -11,13 +14,15 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 /// 15' dư cho `-c copy` (chỉ I/O, không encode) kể cả file 2GB.
 const FFMPEG_TIMEOUT_SECS: u64 = 900;
 
-/// Tiêu chí cắt. Serde `lowercase` khớp giá trị FE ("minutes"/"megabytes"/"parts").
+/// Tiêu chí cắt. Serde `lowercase` khớp giá trị FE ("minutes"/"megabytes"/"parts"/"timeline").
 #[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum SplitCriterion {
     Minutes,
     Megabytes,
     Parts,
+    /// Cắt tại các mốc người dùng chọn trên timeline (`cut_times`, giây).
+    Timeline,
 }
 
 /// Cách cắt cho ffmpeg segment muxer.
@@ -30,18 +35,21 @@ enum SegmentArg {
 
 /// Cắt 1 file vào `out_dir/<stem>/`. Trả danh sách đoạn (đã sort theo tên).
 ///
-/// `ffmpeg_path`/`ffprobe_path`: đường dẫn tường minh (server đọc từ config).
+/// `ffmpeg_path`/`ffprobe_path`: đường dẫn tường minh (server đọc từ config). `cut_times`: mốc cắt (giây),
+/// chỉ dùng với [`SplitCriterion::Timeline`].
+#[allow(clippy::too_many_arguments)]
 pub async fn split_file(
     ffmpeg_path: &str,
     ffprobe_path: &str,
     input: &str,
     criterion: SplitCriterion,
     value: f64,
+    cut_times: &[f64],
     out_dir: &str,
     on_progress: impl FnMut(SplitProgress),
 ) -> Result<Vec<OutFile>, String> {
     let sub = stem_of(input);
-    split_file_into(ffmpeg_path, ffprobe_path, input, criterion, value, out_dir, &sub, on_progress).await
+    split_file_into(ffmpeg_path, ffprobe_path, input, criterion, value, cut_times, out_dir, &sub, on_progress).await
 }
 
 /// Như [`split_file`] nhưng ghi đoạn vào subdir `sub` do caller chỉ định (không suy từ tên file).
@@ -53,6 +61,7 @@ pub async fn split_file_into(
     input: &str,
     criterion: SplitCriterion,
     value: f64,
+    cut_times: &[f64],
     out_dir: &str,
     sub: &str,
     mut on_progress: impl FnMut(SplitProgress),
@@ -72,6 +81,8 @@ pub async fn split_file_into(
         } else {
             SegmentArg::Times(times)
         }
+    } else if criterion == SplitCriterion::Timeline {
+        SegmentArg::Times(timeline_cut_times(info.duration_s, cut_times)?)
     } else if criterion == SplitCriterion::Parts {
         compute_segment_time(criterion, value, &info)?; // cùng kiểm tra đầu vào (K ≥ 1, đoạn ≥ 1 giây)
         let times = parts_cut_times(info.duration_s, value);

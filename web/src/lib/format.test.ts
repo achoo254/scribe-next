@@ -10,7 +10,9 @@ import {
 	formatDayMonth,
 	formatLocalDate,
 	formatTimeAndDay,
+	formatTimecode,
 	formatWeekday,
+	parseTimecode,
 } from "./format";
 
 afterEach(() => setActiveTranslator(VIETNAMESE));
@@ -76,5 +78,26 @@ describe("format on a Chinese page", () => {
 		chinese();
 		expect(formatWeekday(new Date(2026, 9, 23))).toBe("星期五");
 		expect(formatLocalDate(new Date(2026, 9, 23))).toBe("2026年10月23日");
+	});
+});
+
+describe("formatTimecode / parseTimecode", () => {
+	it("writes a position with tenths only when needed", () => {
+		expect(formatTimecode(90)).toBe("1:30");
+		expect(formatTimecode(83.44)).toBe("1:23.4");
+		expect(formatTimecode(3723)).toBe("1:02:03");
+		expect(formatTimecode(-1)).toBe("0:00");
+	});
+
+	it("reads seconds, m:ss and h:mm:ss", () => {
+		expect(parseTimecode("90")).toBe(90);
+		expect(parseTimecode(" 1:30 ")).toBe(90);
+		expect(parseTimecode("1:30.5")).toBe(90.5);
+		expect(parseTimecode("1:02:03")).toBe(3723);
+		expect(parseTimecode("1:75")).toBeNull();
+		expect(parseTimecode("1.5:00")).toBeNull();
+		expect(parseTimecode("abc")).toBeNull();
+		expect(parseTimecode("")).toBeNull();
+		expect(parseTimecode("1::2")).toBeNull();
 	});
 });

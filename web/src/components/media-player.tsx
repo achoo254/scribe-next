@@ -22,6 +22,8 @@ export interface MediaPlayerProps {
 	durationS?: number;
 	/** Jump here and play; a new object (same time) jumps again. */
 	seek?: MediaSeek | null;
+	/** Seconds into the file, as the element reports them while playing. */
+	onTimeUpdate?: (seconds: number) => void;
 	"data-id"?: string;
 }
 
@@ -63,6 +65,7 @@ export function MediaPlayer({
 	video = false,
 	durationS,
 	seek,
+	onTimeUpdate,
 	"data-id": dataId,
 }: MediaPlayerProps) {
 	const t = useT();
@@ -82,20 +85,40 @@ export function MediaPlayer({
 		);
 	}
 	if (video) {
-		return <VideoPlayer src={src} seek={seek} data-id={dataId} />;
+		return (
+			<VideoPlayer
+				src={src}
+				seek={seek}
+				onTimeUpdate={onTimeUpdate}
+				data-id={dataId}
+			/>
+		);
 	}
 	return (
-		<AudioPlayer src={src} durationS={durationS} seek={seek} data-id={dataId} />
+		<AudioPlayer
+			src={src}
+			durationS={durationS}
+			seek={seek}
+			onTimeUpdate={onTimeUpdate}
+			data-id={dataId}
+		/>
 	);
 }
 
 interface ElementPlayerProps {
 	src: string;
 	seek?: MediaSeek | null;
+	/** Seconds into the file, as the element reports them while playing. */
+	onTimeUpdate?: (seconds: number) => void;
 	"data-id"?: string;
 }
 
-function VideoPlayer({ src, seek, "data-id": dataId }: ElementPlayerProps) {
+function VideoPlayer({
+	src,
+	seek,
+	onTimeUpdate,
+	"data-id": dataId,
+}: ElementPlayerProps) {
 	const video = useRef<HTMLVideoElement>(null);
 	useSeek(video, seek);
 	return (
@@ -106,6 +129,7 @@ function VideoPlayer({ src, seek, "data-id": dataId }: ElementPlayerProps) {
 			src={src}
 			controls
 			preload="metadata"
+			onTimeUpdate={(event) => onTimeUpdate?.(event.currentTarget.currentTime)}
 			className="block max-h-90 w-full rounded-md bg-surface-subtle"
 		/>
 	);
@@ -115,8 +139,6 @@ export interface AudioPlayerProps extends ElementPlayerProps {
 	durationS?: number;
 	/** Starts playing as soon as it can (the next segment of a session). */
 	autoPlay?: boolean;
-	/** Seconds into the file, as the element reports them while playing. */
-	onTimeUpdate?: (seconds: number) => void;
 	onEnded?: () => void;
 }
 

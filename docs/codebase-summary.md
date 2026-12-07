@@ -59,7 +59,7 @@ Rust/axum → **1 static musl binary**, bind `127.0.0.1:8787`, cấu hình nhún
 - `retention.rs` — sweep 1h: xoá file quá hạn (`expiresAt` ghi lúc tạo: 7 ngày; tệp cũ ghi hạn 14 ngày giữ hạn đó; cả đoạn cắt) (**disk TRƯỚC → doc**, KHÔNG TTL native), dọn orphan `.part`/session/job cũ và `transcript_docs` không còn audio (doc chưa có biên bản được chừa 24 giờ để dấu mốc bấm trước khi có file không bị xoá), câu mồ côi trong index tìm kiếm (`sentence::delete_orphans`), rồi đối soát index (`search::index::reconcile`, bỏ qua khi chưa backfill xong), panic-isolation. `file::delete_doc(&FileDoc)` là nơi duy nhất xoá doc file: xoá kèm `transcripts`, câu sửa của đoạn và câu của file trong index tìm kiếm.
 - `models/{file,job,user,session,storage,usage,transcript,transcript_doc,summary,chat_link,sentence}.rs`, `state.rs`, `error.rs`, `db.rs`, `routes.rs`.
 
-**core-split** (`crates/core-split/`): `split_file` (ffmpeg segment `-c copy`), `remux_copy_to_mkv` (fix cues webm), `probe_file`/`size_cut_times`, `compute_segment_time`.
+**core-split** (`crates/core-split/`): `split_file` (ffmpeg segment `-c copy`), `remux_copy_to_mkv` (fix cues webm), `probe_file`/`size_cut_times`, `compute_segment_time`, `timeline_cut_times` (mốc người dùng chọn: sắp xếp, bỏ mốc cách đầu/cuối/mốc khác dưới 1 giây, tối đa 200).
 
 ### API endpoints (web)
 
@@ -77,7 +77,7 @@ Rust/axum → **1 static musl binary**, bind `127.0.0.1:8787`, cấu hình nhún
 | POST | `/api/recordings/{init,chunk,finalize}` | ghi (streaming) |
 | GET/DELETE | `/api/files/:id` | phát (Range) / xoá |
 | GET/DELETE | `/api/files` | lịch sử ghi (bản ghi + tệp tải lên ở trang Ghi âm) / xoá tất cả |
-| POST/GET | `/api/jobs` · `/api/jobs/:id` · `/api/jobs/:id/download` | job cắt + tải zip |
+| POST/GET | `/api/jobs` · `/api/jobs/:id` · `/api/jobs/:id/download` | job cắt + tải zip; `criterion` = `minutes`/`megabytes`/`parts`/`timeline`, riêng `timeline` gửi `cutTimes` (giây) và lưu chúng ở job |
 | POST/GET | `/api/transcripts` · `/api/transcripts/export` | xếp chép lời bằng key riêng (403 `NO_USER_KEY` khi chưa có key chép lời) / trạng thái theo file / xuất txt·srt·vtt·md·docx có áp câu sửa; `lang=en\|vi\|zh-CN` xuất bản dịch đã lưu (một phiên; 404 khi chưa có bản dịch ngôn ngữ đó, tên tệp thêm `-en`/`-vi`/`-zh-CN`); không có `lang` thì `ui=en\|zh-CN` (ngôn ngữ giao diện) đổi nhãn mục md/docx |
 | POST | `/api/realtime/token` | iPhone, chép trực tiếp: `{sessionId?}` → `{token, tokenId, expiresAt, model, reservedSeconds, provider, url, sampleRate}`. `provider` `elevenlabs` (token dùng một lần, 15 phút, một kết nối; app mở `url` + `&token=`) hoặc `openai` (token 10 phút, cấu hình phiên gắn sẵn, header Bearer); `sampleRate` 24000. Token cấp bằng key riêng của người dùng, `reservedSeconds` 600. 403 `NO_USER_KEY` khi chưa có key chép trực tiếp, 403 `USER_KEY_FAILED` khi nhà cung cấp từ chối key, 429 quá 10 token/phút |
 | POST | `/api/realtime/usage` | `{tokenId, seconds, quotaExceeded?}`: số giây đã stream bằng token → ghi vào sổ xem của người dùng (một lần; gửi lại trả `already`; `chargedSeconds` luôn 0). `quotaExceeded: true` (WebSocket ElevenLabs báo hết credit) đánh dấu key riêng đã cấp token. Quá 2 giờ sau khi token hết hạn → 409 `REPORT_TOO_LATE` |

@@ -26,6 +26,9 @@ pub struct CreateReq {
     input_file_id: String,
     criterion: SplitCriterion,
     value: f64,
+    /// Mốc cắt (giây) khi `criterion` là `timeline`; bỏ qua với tiêu chí khác.
+    #[serde(rename = "cutTimes", default)]
+    cut_times: Vec<f64>,
     /// true = cắt bản ghi (Mode A) → đoạn vào Lịch sử ghi + xoá gốc. Bỏ trống = false (Mode B zip).
     #[serde(rename = "recordingSplit", default)]
     recording_split: bool,
@@ -50,13 +53,17 @@ pub async fn create(
     if req.recording_split && input.kind != "recording" {
         return Err(AppError::BadRequest("chỉ cắt-thành-bản-ghi được với bản ghi".into()));
     }
+    let cut_times = timeline_marks(req.criterion, req.cut_times, input.duration_s)?;
+    // Cắt theo timeline không có "giá trị" riêng: lưu số mốc để đọc lịch sử job cho dễ.
+    let value = cut_times.as_ref().map_or(req.value, |times| times.len() as f64);
     let criterion = format!("{:?}", req.criterion).to_lowercase();
     let job_id = job::create_split(
         &state.db,
         &user.0,
         &req.input_file_id,
         req.criterion,
-        req.value,
+        value,
+        cut_times.clone(),
         req.recording_split,
     )
     .await?;
@@ -64,11 +71,26 @@ pub async fn create(
         "jobId": &job_id,
         "inputFileId": &req.input_file_id,
         "criterion": criterion,
-        "value": req.value,
+        "value": value,
+        "cutTimes": cut_times,
         "recordingSplit": req.recording_split,
     };
     audit::record(&state, Some(&user.0), "job.create", details);
     Ok(Json(CreateResp { job_id }))
+}
+
+/// Mốc cắt hợp lệ của job `timeline` (sắp xếp, bỏ mốc ngoài tệp); `None` với tiêu chí khác.
+fn timeline_marks(
+    criterion: SplitCriterion,
+    marks: Vec<f64>,
+    duration_s: Option<f64>,
+) -> Result<Option<Vec<f64>>, AppError> {
+    if criterion != SplitCriterion::Timeline {
+        return Ok(None);
+    }
+    core_split::timeline_cut_times(duration_s.unwrap_or(0.0), &marks)
+        .map(Some)
+        .map_err(AppError::BadRequest)
 }
 
 /// `GET /api/jobs/:id` — poll trạng thái (ownership).

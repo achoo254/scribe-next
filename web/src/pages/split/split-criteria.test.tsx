@@ -47,3 +47,15 @@ describe("SplitCriteria", () => {
 		expect(parseSplitValue("minutes", "0")).toBeNull();
 	});
 });
+
+describe("SplitCriteria timeline", () => {
+	it("has no amount to type when cutting at timeline points", async () => {
+		render(<Harness onCriterion={vi.fn()} />);
+		await userEvent.selectOptions(
+			screen.getByRole("combobox", { name: "Cắt theo" }),
+			"Mốc thời gian (timeline)",
+		);
+		expect(screen.queryByLabelText("Số phút mỗi đoạn")).toBeNull();
+		expect(parseSplitValue("timeline", "")).toBe(0);
+	});
+});

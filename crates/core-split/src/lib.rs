@@ -41,6 +41,7 @@ pub struct SplitProgress {
 /// - `minutes`: value phút → giây.
 /// - `megabytes`: ước lượng theo bitrate trung bình (fallback khi không lấy được keyframe thực tế).
 /// - `parts`: chia đều duration cho K đoạn.
+/// - `timeline`: không có bước đều — mốc cắt do người dùng chọn ([`timeline_cut_times`]) → lỗi.
 pub fn compute_segment_time(
     criterion: SplitCriterion,
     value: f64,
@@ -67,6 +68,7 @@ pub fn compute_segment_time(
             }
             info.duration_s / k
         }
+        SplitCriterion::Timeline => return Err("Cắt theo mốc thời gian không có bước đều".into()),
     };
     if secs < 1.0 {
         return Err("Mỗi đoạn quá nhỏ (< 1 giây)".into());
@@ -96,6 +98,32 @@ pub fn step_cut_times(duration_s: f64, step_s: f64) -> Vec<f64> {
         .collect()
 }
 
+/// Số mốc cắt tối đa một lần cắt theo timeline (chặn job quá lớn).
+pub const MAX_TIMELINE_CUTS: usize = 200;
+
+/// Mốc cắt theo timeline: sắp xếp, bỏ trùng, chỉ giữ mốc cách đầu/cuối tệp và mốc trước ít nhất
+/// [`MIN_TAIL_S`] (không sinh đoạn gần rỗng). Không biết thời lượng (`duration_s ≤ 0`) thì chỉ bỏ cận đầu.
+/// Lỗi khi không còn mốc nào hoặc vượt [`MAX_TIMELINE_CUTS`].
+pub fn timeline_cut_times(duration_s: f64, marks: &[f64]) -> Result<Vec<f64>, String> {
+    if marks.len() > MAX_TIMELINE_CUTS {
+        return Err(format!("Tối đa {MAX_TIMELINE_CUTS} mốc cắt"));
+    }
+    let mut sorted: Vec<f64> = marks.iter().copied().filter(|t| t.is_finite()).collect();
+    sorted.sort_by(f64::total_cmp);
+    let mut times: Vec<f64> = Vec::with_capacity(sorted.len());
+    for t in sorted {
+        let after_prev = times.last().map_or(t >= MIN_TAIL_S, |prev| t - prev >= MIN_TAIL_S);
+        let before_end = duration_s <= 0.0 || duration_s - t >= MIN_TAIL_S;
+        if after_prev && before_end {
+            times.push(t);
+        }
+    }
+    if times.is_empty() {
+        return Err("Chưa có mốc cắt nào nằm trong tệp".into());
+    }
+    Ok(times)
+}
+
 pub(crate) fn stem_of(path: &str) -> String {
     Path::new(path)
         .file_stem()
@@ -118,7 +146,16 @@ pub(crate) fn new_command(program: &str) -> tokio::process::Command {
 
 #[cfg(test)]
 mod cut_time_tests {
-    use super::step_cut_times;
+    use super::{step_cut_times, timeline_cut_times};
+
+    #[test]
+    fn timeline_marks_are_sorted_deduplicated_and_kept_inside_the_file() {
+        assert_eq!(timeline_cut_times(300.0, &[120.0, 30.0, 120.4, 299.5, 0.2]).unwrap(), vec![30.0, 120.0]);
+        assert_eq!(timeline_cut_times(0.0, &[10.0, 5.0]).unwrap(), vec![5.0, 10.0]);
+        assert!(timeline_cut_times(300.0, &[]).is_err());
+        assert!(timeline_cut_times(300.0, &[0.5, 299.9, f64::NAN]).is_err());
+        assert!(timeline_cut_times(300.0, &vec![1.0; super::MAX_TIMELINE_CUTS + 1]).is_err());
+    }
 
     #[test]
     fn a_tail_shorter_than_a_second_joins_the_last_part() {

@@ -62,6 +62,9 @@ pub struct Job {
     pub input_file_id: String,
     pub criterion: SplitCriterion,
     pub value: f64,
+    /// Mốc cắt (giây) của job `timeline`; không có với tiêu chí khác (và job cũ).
+    #[serde(rename = "cutTimes", default, skip_serializing_if = "Option::is_none")]
+    pub cut_times: Option<Vec<f64>>,
     /// true = cắt bản ghi (Mode A): đoạn lưu thành `kind:recording` (hiện Lịch sử ghi, phát/tua
     /// từng đoạn) + xoá bản ghi gốc. false = Mode B (Cắt file): đoạn `kind:output` → tải zip.
     /// `default` cho job cũ (trước tính năng) → false (giữ hành vi cũ).
@@ -90,6 +93,7 @@ pub async fn create_split(
     input_file_id: &str,
     criterion: SplitCriterion,
     value: f64,
+    cut_times: Option<Vec<f64>>,
     recording_split: bool,
 ) -> Result<String, AppError> {
     let job = Job {
@@ -100,6 +104,7 @@ pub async fn create_split(
         input_file_id: input_file_id.into(),
         criterion,
         value,
+        cut_times,
         recording_split,
         status: "queued".into(),
         progress: 0.0,
@@ -230,7 +235,7 @@ mod tests {
         let inserted = coll.insert_many([queued(Some("ten_other")), queued(None)]).await.expect("job lạ");
         let foreign_ids: Vec<_> = inserted.inserted_ids.into_values().collect();
         tokio::time::sleep(std::time::Duration::from_millis(5)).await;
-        let mine = create_split(&db, &user, "f", SplitCriterion::Minutes, 1.0, false).await.expect("tạo");
+        let mine = create_split(&db, &user, "f", SplitCriterion::Minutes, 1.0, None, false).await.expect("tạo");
         let scope = doc! { "userId": &user };
         let claimed = claim_next_in(&db, scope.clone()).await.expect("nhận").expect("có job tenant chính");
         assert_eq!((claimed.hex_id(), claimed.tenant_id.as_str()), (mine, PRIMARY_ID));

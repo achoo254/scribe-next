@@ -6,7 +6,7 @@ import { activeTranslator } from "../../i18n/active-translator";
  */
 import { apiJson, errorMessage } from "../../lib/api";
 
-export type JobCriterion = "minutes" | "megabytes" | "parts";
+export type JobCriterion = "minutes" | "megabytes" | "parts" | "timeline";
 export type JobStatus = "queued" | "running" | "done" | "failed";
 
 export interface JobSegment {
@@ -46,6 +46,8 @@ export interface SplitRequest {
 	inputFileId: string;
 	criterion: JobCriterion;
 	value: number;
+	/** Cut points in seconds, for the `timeline` criterion. */
+	cutTimes?: number[];
 	/** Segments become recordings (history) and the original is deleted. */
 	recordingSplit?: boolean;
 }
