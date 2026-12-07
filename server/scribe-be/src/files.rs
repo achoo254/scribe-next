@@ -282,9 +282,13 @@ pub struct ArchiveQuery {
     /// Lọc theo createdAt (ms epoch): from ≤ t < to. Bỏ trống cả hai → tải TẤT CẢ bản ghi.
     from: Option<i64>,
     to: Option<i64>,
+    /// Chỉ các đoạn của một phiên ghi iPhone (mã phiên trong tên đoạn) → "tải âm thanh" của một bản ghi.
+    session: Option<String>,
+    /// Tên file zip (không đuôi) do FE đặt theo tên hiển thị của bản ghi; bỏ trống → "scribe-recordings".
+    name: Option<String>,
 }
 
-/// `GET /api/files/archive[?from=&to=]` — zip toàn bộ bản ghi của user (hoặc trong khoảng thời gian
+/// `GET /api/files/archive[?from=&to=][&session=&name=]` — zip toàn bộ bản ghi của user (hoặc trong khoảng thời gian
 /// cho "tải theo ngày"). Ownership qua list_history. Zip dựng ở tmp rồi unlink ngay sau khi mở →
 /// tự dọn khi stream xong (không để rác). from/to (ms) do FE tính theo ngày cục bộ → đúng múi giờ user.
 pub async fn archive(
@@ -293,17 +297,23 @@ pub async fn archive(
     Query(q): Query<ArchiveQuery>,
 ) -> Result<Response, AppError> {
     let recs = file::list_history(&state.db, &user.0).await?;
-    let selected: Vec<_> = recs
+    let session_key = q.session.as_deref().map(|session| format!("s:{session}"));
+    let mut selected: Vec<_> = recs
         .into_iter()
         .filter(|f| {
             let t = f.created_at.timestamp_millis();
-            q.from.is_none_or(|from| t >= from) && q.to.is_none_or(|to| t < to)
+            q.from.is_none_or(|from| t >= from)
+                && q.to.is_none_or(|to| t < to)
+                && session_key.as_ref().is_none_or(|key| f.session_key().as_ref() == Some(key))
         })
         .collect();
+    if session_key.is_some() {
+        selected.sort_by_key(FileDoc::segment_index);
+    }
     if selected.is_empty() {
         return Err(AppError::NotFound("không có bản ghi để tải".into()));
     }
-    let details = doc! { "count": selected.len() as i64, "from": q.from, "to": q.to };
+    let details = doc! { "count": selected.len() as i64, "from": q.from, "to": q.to, "session": q.session.as_deref() };
     audit::record(&state, Some(&user.0), "recordings.archive", details);
 
     // Tên trong zip: "<tên hiển thị>.<ext>", dedupe khi trùng (bản ghi có thể trùng tên).
@@ -341,12 +351,15 @@ pub async fn archive(
     // Unlink sau khi mở: handle vẫn đọc được, disk tự giải phóng khi stream xong → không rác tmp.
     let _ = tokio::fs::remove_file(&zip_path).await;
     let body = Body::from_stream(ReaderStream::new(fh));
+    let zip_name = q
+        .name
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map_or_else(|| "scribe-recordings".to_string(), sanitize_filename);
     Response::builder()
         .header(header::CONTENT_TYPE, "application/zip")
-        .header(
-            header::CONTENT_DISPOSITION,
-            HeaderValue::from_static("attachment; filename=\"scribe-recordings.zip\""),
-        )
+        .header(header::CONTENT_DISPOSITION, content_disposition_attachment(&format!("{zip_name}.zip")))
         .body(body)
         .map_err(|e| AppError::Internal(format!("build response: {e}")))
 }

@@ -1,6 +1,7 @@
 import {
 	IconChevronDown,
 	IconChevronRight,
+	IconDownload,
 	IconTrash,
 } from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
@@ -14,6 +15,7 @@ import {
 } from "../../features/files/recording-groups";
 import { transcriptKey } from "../../features/transcript-docs/transcript-docs-api";
 import { useT } from "../../i18n/i18n-context";
+import { downloadPaths, useDownload } from "../../lib/download";
 import { formatDuration, formatSize } from "../../lib/format";
 import { RecordingRow } from "./recording-row";
 import { RecordingTitle } from "./recording-title";
@@ -46,6 +48,7 @@ export function SessionRow({
 	onDelete,
 }: SessionRowProps) {
 	const t = useT();
+	const download = useDownload();
 	const [open, setOpen] = useState(false);
 	const parts = useMemo(
 		() =>
@@ -111,6 +114,18 @@ export function SessionRow({
 					{/* Icon only on phones, like the recordings' "Nghe lại". */}
 					<span className="max-sm:sr-only">
 						{open ? t("record.session.collapse") : t("record.session.expand")}
+					</span>
+				</Button>
+				<Button
+					size="sm"
+					variant="ghost"
+					data-id={`${id}-download-audio`}
+					aria-label={t("record.session.downloadAudioLabel", { name: title })}
+					leadingIcon={<IconDownload size={16} aria-hidden="true" />}
+					onClick={() => download(downloadPaths.session(row.sessionId, title))}
+				>
+					<span className="max-sm:sr-only">
+						{t("record.session.downloadAudio")}
 					</span>
 				</Button>
 				<IconButton

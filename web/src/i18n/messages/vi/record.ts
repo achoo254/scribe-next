@@ -135,5 +135,7 @@ export const record = {
 		collapse: "Thu gọn",
 		part: "Phần {number}",
 		delete: "Xoá cả phiên {name}",
+		downloadAudio: "Tải âm thanh",
+		downloadAudioLabel: "Tải âm thanh của {name}",
 	},
 } as const;

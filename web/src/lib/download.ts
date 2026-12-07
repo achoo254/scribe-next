@@ -102,6 +102,9 @@ export const downloadPaths = {
 	allRecordings: () => "/api/files/archive",
 	recordingsBetween: (from: number, to: number) =>
 		`/api/files/archive?from=${from}&to=${to}`,
+	/** Every part of one iPhone session, zipped under the session's name. */
+	session: (sessionId: string, name: string) =>
+		`/api/files/archive?${new URLSearchParams({ session: sessionId, name })}`,
 	jobResult: (jobId: string) =>
 		`/api/jobs/${encodeURIComponent(jobId)}/download`,
 	transcript: transcriptExportPath,

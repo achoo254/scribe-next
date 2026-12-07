@@ -169,5 +169,7 @@ export const record: Translation<SourceMessages["record"]> = {
 		collapse: "Collapse",
 		part: "Part {number}",
 		delete: "Delete the whole session {name}",
+		downloadAudio: "Download audio",
+		downloadAudioLabel: "Download the audio of {name}",
 	},
 };

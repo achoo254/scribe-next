@@ -134,5 +134,7 @@ export const record: Translation<SourceMessages["record"]> = {
 		collapse: "收起",
 		part: "片段 {number}",
 		delete: "删除整段录音 {name}",
+		downloadAudio: "下载音频",
+		downloadAudioLabel: "下载 {name} 的音频",
 	},
 };

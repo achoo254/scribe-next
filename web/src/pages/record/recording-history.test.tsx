@@ -173,6 +173,12 @@ describe("RecordingHistory", () => {
 		const remove = await screen.findByRole("button", {
 			name: /^Xoá cả phiên Bản ghi trên iPhone/,
 		});
+		// The whole session's audio downloads from its row, not part by part.
+		expect(
+			screen.getByRole("button", {
+				name: /^Tải âm thanh của Bản ghi trên iPhone/,
+			}),
+		).toBeVisible();
 		// An uploaded file keeps its own row even next to a session.
 		expect(screen.getByText("phong-van.mp3")).toBeVisible();
 		expect(screen.getByText("Tệp tải lên")).toBeVisible();
